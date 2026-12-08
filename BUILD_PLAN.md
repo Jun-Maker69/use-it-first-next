@@ -378,10 +378,13 @@ use-it-first-next/
 │   │   ├── gemini.ts             ← Gemini client (server only)
 │   │   ├── supabase/             ← database clients
 │   │   ├── expiry.ts             ← works out expiry dates
+│   │   ├── expiry.test.ts        ← unit tests (npm test)
+│   │   ├── shelf-life.ts         ← loads the two data files
 │   │   ├── savings.ts            ← kg + $ math
 │   │   └── types.ts              ← Item format (shared)
 │   └── data/
-│       └── shelf-life.json       ← backup expiry days per food
+│       ├── shelf-life.json       ← expiry days, price and weight per food
+│       └── category-defaults.json ← defaults for the 13 categories
 ├── supabase/schema.sql           ← database tables + rules
 ├── scripts/test-gemini.mjs
 ├── .env.example
@@ -392,7 +395,9 @@ use-it-first-next/
 
 ---
 
-## Phase 4 – Data model + shelf-life table (🤖 45 min)
+## Phase 4 – Data model + shelf-life table (🤖 45 min) ✅ Done 9 Dec
+
+**Built:** `src/lib/types.ts`, `src/lib/expiry.ts`, `src/lib/shelf-life.ts` (loads the data files), `src/data/shelf-life.json` (52 foods), `src/data/category-defaults.json` (13 categories), and `src/lib/expiry.test.ts` (14 tests, run with `npm test`). The tests use Node's built-in test runner, so nothing extra was installed. The logic takes the data as an input, so it stays easy to test. The shelf-life numbers are starting numbers: check them against USDA FoodKeeper before launch.
 
 ### 4.1 Item format (`src/lib/types.ts`)
 

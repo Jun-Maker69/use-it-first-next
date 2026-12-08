@@ -1,0 +1,16 @@
+{
+  "_note": "Starting numbers. Check against a trusted food-safety guide (e.g. USDA FoodKeeper) before launch. Days per storage place; null = not kept there. 'opened' = days once opened.",
+  "vegetable": { "fridge": 5,    "freezer": 240,  "pantry": null, "priceSgd": 2.0, "weightG": 250 },
+  "fruit":     { "fridge": 5,    "freezer": 240,  "pantry": 3,    "priceSgd": 3.0, "weightG": 400 },
+  "meat":      { "fridge": 2,    "freezer": 120,  "pantry": null, "priceSgd": 6.0, "weightG": 500 },
+  "seafood":   { "fridge": 2,    "freezer": 90,   "pantry": null, "priceSgd": 8.0, "weightG": 400 },
+  "dairy":     { "fridge": 7,    "freezer": null, "pantry": null, "opened": 5,  "priceSgd": 3.0, "weightG": 1000 },
+  "egg":       { "fridge": 21,   "freezer": null, "pantry": 7,    "priceSgd": 3.5, "weightG": 600 },
+  "grain":     { "fridge": null, "freezer": null, "pantry": 180,  "priceSgd": 4.0, "weightG": 1000 },
+  "bread":     { "fridge": 7,    "freezer": 90,   "pantry": 4,    "priceSgd": 3.0, "weightG": 400 },
+  "sauce":     { "fridge": 30,   "freezer": null, "pantry": 180,  "opened": 30, "priceSgd": 3.0, "weightG": 300 },
+  "snack":     { "fridge": null, "freezer": null, "pantry": 30,   "priceSgd": 2.5, "weightG": 150 },
+  "drink":     { "fridge": 7,    "freezer": null, "pantry": 90,   "opened": 3,  "priceSgd": 2.5, "weightG": 1000 },
+  "cooked":    { "fridge": 3,    "freezer": 30,   "pantry": null, "priceSgd": 0,   "weightG": 300 },
+  "other":     { "fridge": 3,    "freezer": 30,   "pantry": null, "priceSgd": 3.0, "weightG": 300 }
+}
