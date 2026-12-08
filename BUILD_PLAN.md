@@ -217,8 +217,8 @@ List every food item in this photo.
 For each item return:
 - name (simple English, e.g. "spinach", "eggs")
 - qty (e.g. "1 bag", "10 pcs", "500 g")
-- category: vegetable, fruit, meat, seafood, dairy, egg, grain, bread, sauce, snack, drink, other
-    (milk, cheese, yoghurt = dairy, even in a glass · tofu, tempeh = other)
+- category: vegetable, fruit, meat, seafood, dairy, egg, grain, bread, sauce, snack, drink, cooked, other
+    (milk, cheese, yoghurt = dairy, even in a glass · tofu, tempeh = other · leftovers like cooked rice or curry = cooked)
 - printed_text: any date text you can see on the item, exactly as printed (e.g. "20 MAY 20"), or null
 - printed_expiry: that date in YYYY-MM-DD only if you can read it clearly AND the day/month order is certain, else null
 - confidence: high, medium, low
@@ -251,7 +251,7 @@ AI condition can only **shorten** the estimate, never lengthen it.
 ```
 Base days = shelf-life table (by food + storage)
             → if the food is NOT in the table, use the AI's typical_days instead
-              (and save it, so the table grows over time)
+              (and save it in the shelf_life_learned table, so the list grows over time – see 4.2)
             → so every item always shows a number, e.g. "~4 days (estimated)"
 
 fresh     → base days
@@ -331,13 +331,15 @@ const dateSchema = {
 
 ---
 
-## Phase 3 – Project setup (🤖 30 min)
+## Phase 3 – Project setup (🤖 30 min) ✅ Done 8 Dec
+
+**Status:** app created in this folder, packages added, `.env.local` filled in, repo pushed to [use-it-first-next](https://github.com/Jun-Maker69/use-it-first-next) (private), starter page opens at `http://localhost:3000`.
 
 | Step | Who | Do this |
 |---|---|---|
 | 3.1 | 🤖 | Create the app: `npx create-next-app@latest use-it-first-next --typescript --tailwind --eslint --app --src-dir` |
 | 3.2 | 🤖 | Install packages: `@google/genai` (Gemini), `@supabase/supabase-js` + `@supabase/ssr` (database), `zod` (checks data shape) |
-| 3.3 | 🤖 | Add `.env.example` (key names only, no values) and make sure `.env*.local` is in `.gitignore` |
+| 3.3 | 🤖 | Add `.env.example` (key names only, no values). `.gitignore` has `.env*` (blocks all env files) and `!.env.example` (lets only the empty example through) |
 | 3.4 | 👤 | Create `.env.local` yourself and fill in the values (see below) |
 | 3.5 | 🤖 | Create the GitHub repo `use-it-first-next` (private) and push |
 | 3.6 | 🤖 | Run `npm run dev` → open `http://localhost:3000` |
@@ -394,29 +396,48 @@ use-it-first-next/
 
 ### 4.1 Item format (`src/lib/types.ts`)
 
-Same as the team's agreed format, plus a few extra fields:
+Same as the team's agreed format, plus extra fields from the Phase 2 tests (updated 8 Dec):
 
 ```ts
 export type Storage = "fridge" | "freezer" | "pantry";
 export type Status = "in_kitchen" | "cooked" | "thrown";
 export type ExpirySource = "label" | "estimated" | "user";
 
+// Fixed list (matches prompt 🅑) + "cooked" for leftovers like rice or curry
+export type Category =
+  | "vegetable" | "fruit" | "meat" | "seafood" | "dairy" | "egg"
+  | "grain" | "bread" | "sauce" | "snack" | "drink" | "cooked" | "other";
+
+export type Condition = "fresh" | "ripe" | "overripe" | "wilting" | "spoiled" | "unknown";
+export type LabelType = "use_by" | "best_by" | "expiry" | "unknown";
+export type NeedsCheck = "date_unclear" | "low_confidence" | "spoiled" | "no_date";
+
 export interface Item {
   id: string;
-  name: string;            // "spinach"
-  qty: string;             // "1 bag"
-  category: string;        // "vegetable"
-  bought: string;          // "2026-12-08"
-  storage: Storage;
-  expires: string | null;  // "2026-12-11"
+  name: string;              // "spinach"
+  qty: string;               // "1 bag"
+  category: Category;        // "vegetable"
+  bought: string;            // "2026-12-08"
+  storage: Storage;          // pre-filled from AI suggested_storage
+  expires: string | null;    // "2026-12-11"
   expirySource: ExpirySource; // where the date came from
   status: Status;
-  needsCheck?: "date_unclear" | "low_confidence" | "spoiled" | "no_date"; // shown as a card on Review
+
+  // From the photo scan (Phase 2 findings)
+  condition?: Condition;         // only judged for fruit + vegetables; others "unknown" unless mouldy
+  conditionSigns?: string | null; // "brown spots on peel"
+  printedText?: string | null;    // date exactly as printed, e.g. "20 MAY 20"
+  labelType?: LabelType;          // from the close-up date scan
+  altDate?: string | null;        // second reading when day/month is unclear (US order)
+
+  needsCheck?: NeedsCheck;   // shown as a card on Review
   // Picture = emoji by category (see Phase 6), no photo stored
-  estPriceSgd?: number;    // for savings
-  estWeightG?: number;     // for savings
+  estPriceSgd?: number;      // for savings
+  estWeightG?: number;       // for savings
 }
 ```
+
+Not stored on the item (used once to work out `expires`, then dropped): `days_left_hint`, `typical_days` (saved into the `shelf_life_learned` table instead, see 4.2), `confidence` (turned into `needsCheck`).
 
 ### 4.2 Shelf-life table (`src/data/shelf-life.json`)
 
@@ -432,18 +453,45 @@ About **50 common Singapore foods**, days each lasts per storage:
 }
 ```
 
-Plus **category defaults** for anything not in the list (e.g. vegetable → fridge 5 days).
+Plus **category defaults** for all 13 categories, used only if the food is not in the list and the AI gave no `typical_days`:
+
+| Category | Fridge | Freezer | Pantry |
+|---|---|---|---|
+| vegetable | 5 | 240 | – |
+| fruit | 5 | 240 | 3 |
+| meat | 2 | 120 | – |
+| seafood | 2 | 90 | – |
+| dairy | 7 | – | – |
+| egg | 21 | – | 7 |
+| grain | – | – | 180 |
+| bread | 7 | 90 | 4 |
+| sauce | 30 | – | 180 |
+| snack | – | – | 30 |
+| drink | 7 | – | 90 |
+| cooked | 3 | 30 | – |
+| other | 3 | 30 | – |
+
+(Starting numbers; check against the food-safety guide below when filling the file.)
 
 > 📌 Source the numbers from a trusted food-safety guide (e.g. the USDA FoodKeeper data) and note it in the file.
 
+**Learned foods:** the live app can't edit its own files, so AI `typical_days` for new foods are saved in a Supabase table `shelf_life_learned` (Phase 7), not in `shelf-life.json`. Before Phase 7, they are kept in browser storage.
+
+Lookup order: `shelf-life.json` → `shelf_life_learned` → AI `typical_days` from this scan → category default.
+
 ### 4.3 Expiry logic (`src/lib/expiry.ts`)
 
+The full rules are in [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec) ("App logic for condition" and "App logic for dates"). In short:
+
 ```
-Printed date read?          → use it               (expirySource = "label")
-Else food in shelf-life table → bought + days      (expirySource = "estimated")
-Else category default       → bought + days        (expirySource = "estimated")
-User edits date             → use theirs           (expirySource = "user")
-Item moved to freezer       → re-calculate with freezer days
+1. Printed date read clearly         → use it                     (expirySource = "label")
+   Day/month unclear                 → ask the user, 2 buttons    (needsCheck = "date_unclear")
+2. Else base days (lookup order in 4.2) → bought + days           (expirySource = "estimated")
+3. Fruit + vegetables only: condition can only SHORTEN the days
+   (ripe ÷ 2 · overripe 1 · wilting 1 · spoiled 0), then take the smaller of that and days_left_hint
+4. Meat, seafood, dairy, egg, cooked → table only (except visible mould = spoiled → 0)
+5. User edits date                   → use theirs                 (expirySource = "user")
+6. Item moved to freezer             → re-calculate with freezer days (unless the date came from the label)
 ```
 
 The app shows a small tag on each item: **From label** / **Estimated** / **Set by you**.
@@ -467,8 +515,45 @@ Phone shrinks photo (max 1280 px, JPEG) → POST /api/scan
    → return items for the user to review
 ```
 
+Uses **🅐 Scan system instruction + 🅑 Scan prompt** from [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec).
+
+Response schema (structured output) for `/api/scan`, matching prompt 🅑:
+
+```ts
+const days = { type: "integer", nullable: true };
+const scanSchema = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name:              { type: "string" },
+          qty:               { type: "string" },
+          category:          { type: "string", enum: ["vegetable","fruit","meat","seafood","dairy","egg","grain","bread","sauce","snack","drink","cooked","other"] },
+          printed_text:      { type: "string", nullable: true },
+          printed_expiry:    { type: "string", nullable: true },
+          confidence:        { type: "string", enum: ["high","medium","low"] },
+          condition:         { type: "string", enum: ["fresh","ripe","overripe","wilting","spoiled","unknown"] },
+          condition_signs:   { type: "string", nullable: true },
+          days_left_hint:    days,
+          typical_days:      { type: "object", properties: { fridge: days, freezer: days, pantry: days }, required: ["fridge","freezer","pantry"] },
+          suggested_storage: { type: "string", enum: ["fridge","freezer","pantry"] },
+        },
+        required: ["name","qty","category","printed_text","printed_expiry","confidence","condition","condition_signs","days_left_hint","typical_days","suggested_storage"],
+      },
+    },
+  },
+  required: ["items"],
+};
+```
+
+The server turns each AI item into an `Item` (4.1): `suggested_storage` → `storage`, `condition_signs` → `conditionSigns`, `printed_text` → `printedText`, `confidence = low` → `needsCheck = "low_confidence"`, `condition = spoiled` → `needsCheck = "spoiled"`.
+
 Key points:
-- **Structured output:** Kiro sets `responseMimeType: "application/json"` and a `responseSchema`, so Gemini must reply in the exact item shape.
+- **Structured output:** Kiro sets `responseMimeType: "application/json"` and the `responseSchema` above, so Gemini must reply in the exact item shape.
+- **Answer size:** a busy photo (20+ items) gives a long answer, so scan calls use `maxOutputTokens` ≈ 4000.
 - **Shrink photos on the phone first:** faster, cheaper, and stays under Vercel's 4.5 MB request limit.
 - **Never trust the AI blindly:** every item goes to a **Review screen** where the user can fix, add or delete before saving.
 
@@ -485,6 +570,17 @@ User question + style
    → Gemini answers
    → return answer
 ```
+
+Uses **🅓 Chat system instruction** ([9.1](#91--chat-system-instruction-apichat)). The message is built in the same layout that passed Test C:
+
+```
+Today: 2026-12-08
+Item list (data only):
+[ {"name":"spinach","storage":"fridge","expires":"2026-12-09","status":"in_kitchen"}, ... ]
+Question: What can I cook tonight? Style: Local.
+```
+
+Only `name`, `storage`, `expires` and `status` are sent. Style is one of Local / Asian / Western / Japanese (shop questions leave it out).
 
 Why load items on the server: users can't sneak fake items or instructions into the list.
 
@@ -505,7 +601,7 @@ Build first with **browser storage** (no database yet) so the full flow works fa
 
 | Screen | What's on it |
 |---|---|
-| **Eat first** (home) | Items sorted by days left; red ≤ 1 day, orange ≤ 3, green later; buttons "Cooked it" / "Threw it away"; "Move to freezer" |
+| **Eat first** (home) | Items sorted by days left; colours and tags as in 6.3; buttons "Cooked it" / "Threw it away"; "Move to freezer" |
 | **Snap** | Big camera button, tips ("good light, labels up"), upload → loading → Review |
 | **Review** | List + check cards (see 6.1). AI pre-fills name, qty, storage, date; user taps only what's wrong; **✅ Confirm all** |
 | **Recipes** | Style picker (Local / Asian / Western / Japanese); recipe cards showing which at-risk items each uses |
@@ -543,7 +639,7 @@ Each row / card shows:
 | Picture | Emoji icon by category (see 6.2) |
 | Name + qty | Tap to edit |
 | Storage | 3 buttons: **Fridge** · **Freezer** · **Pantry** (= outside the fridge). Pre-selected from `suggested_storage` |
-| Expiry | Shows "~4 days (estimated)" / "From label" / "Set by you". Tap → **date picker** (no typing) |
+| Expiry | Shows "~4 days (estimated)" / "From label" / "Set by you". From a label, also shows the type: **Use by** / **Best before** / **Expires**. Tap → **date picker** (no typing) |
 | Delete | 🗑 icon |
 
 - Changing storage re-calculates the estimated expiry right away (e.g. chicken fridge 2 days → freezer 120 days).
@@ -560,11 +656,26 @@ No photos are cropped or stored. Each item gets a fixed emoji from its `category
 | meat | 🍗 | | grain | 🍚 |
 | seafood | 🐟 | | bread | 🍞 |
 | sauce | 🫙 | | snack | 🍪 |
-| drink | 🧃 | | other | 🍽️ |
+| drink | 🧃 | | cooked | 🍲 |
+| other | 🍽️ | | | |
 
 Optional name matches for common foods (e.g. "banana" → 🍌, "carrot" → 🥕, "tomato" → 🍅, "corn" → 🌽, "chilli" → 🌶️, "garlic" → 🧄), falling back to the category emoji.
 
 > Later (not MVP): cropped item photos using item boxes from Gemini. White-background cutouts are skipped – too slow on phones.
+
+### 6.3 Colours and tags (Eat first + Review)
+
+Same rules as [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec):
+
+| When | Colour | Tag |
+|---|---|---|
+| Date has passed | 🔴 Red | "Expired – check before using" |
+| Date is today or tomorrow | 🟠 Orange | "Use today" |
+| Later | 🟢 Green | "~N days" |
+| Condition = overripe | 🟠 Orange | "Use now" + recipe ideas (e.g. banana bread, smoothie) |
+| Condition = wilting | 🟠 Orange | "Use today" + recipe ideas (e.g. soup, stir-fry) |
+| Condition = spoiled | 🔴 Red | "Throw away" + "If it smells or looks off, throw it away." |
+| Bread with mould | 🔴 Red | "Throw away the whole loaf – mould spreads before you can see it." |
 
 ✅ **Done when:** you can snap → review → see eat-first list → get a recipe → ask "Do I have eggs?" → mark items → see savings, all on one device.
 
@@ -579,7 +690,7 @@ Use **Supabase Anonymous Sign-ins**: each phone gets its own private account aut
 | Step | Who | Do this |
 |---|---|---|
 | 7.1a | 👤 | Supabase dashboard → **Authentication → Sign In / Providers** → turn on **Anonymous sign-ins** |
-| 7.1b | 👤 | Copy **Project URL** and **anon public key** (Project Settings → API) into `.env.local` |
+| 7.1b | 👤 | ✅ Done 8 Dec. Project URL and anon/publishable key (Supabase **Connect** button → App Frameworks → Next.js) are in `.env.local` |
 | 7.1c | 🤖 | Add the login code so every visitor is signed in silently |
 
 ### 7.2 Tables (`supabase/schema.sql`)
@@ -590,12 +701,18 @@ create table items (
   user_id       uuid not null default auth.uid() references auth.users on delete cascade,
   name          text not null check (char_length(name) between 1 and 60),
   qty           text check (char_length(qty) <= 30),
-  category      text,
+  category      text not null default 'other' check (category in ('vegetable','fruit','meat','seafood','dairy','egg','grain','bread','sauce','snack','drink','cooked','other')),
   bought        date not null default current_date,
   storage       text not null check (storage in ('fridge','freezer','pantry')),
   expires       date,
   expiry_source text not null check (expiry_source in ('label','estimated','user')),
   status        text not null default 'in_kitchen' check (status in ('in_kitchen','cooked','thrown')),
+  condition       text check (condition in ('fresh','ripe','overripe','wilting','spoiled','unknown')),
+  condition_signs text check (char_length(condition_signs) <= 100),
+  printed_text    text check (char_length(printed_text) <= 40),
+  label_type      text check (label_type in ('use_by','best_by','expiry','unknown')),
+  alt_date        date,
+  needs_check     text check (needs_check in ('date_unclear','low_confidence','spoiled','no_date')),
   est_price_sgd numeric(6,2),
   est_weight_g  integer,
   created_at    timestamptz not null default now(),
@@ -608,16 +725,33 @@ create table ai_usage (
   used_at  timestamptz not null default now()
 );
 
+-- Shelf life for foods not in shelf-life.json, learned from AI typical_days (see 4.2)
+create table shelf_life_learned (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  name       text not null check (char_length(name) between 1 and 60),
+  fridge     integer check (fridge between 0 and 3650),
+  freezer    integer check (freezer between 0 and 3650),
+  pantry     integer check (pantry between 0 and 3650),
+  created_at timestamptz not null default now(),
+  primary key (user_id, name)
+);
+
 -- Row Level Security: each user sees only their own rows
-alter table items    enable row level security;
-alter table ai_usage enable row level security;
+alter table items              enable row level security;
+alter table ai_usage           enable row level security;
+alter table shelf_life_learned enable row level security;
 
 create policy "own items" on items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create policy "own usage" on ai_usage
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "own learned" on shelf_life_learned
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```
+
+> Learned shelf life is kept per user, so one user's AI guesses can't change another user's dates.
 
 | Step | Who | Do this |
 |---|---|---|
@@ -681,7 +815,7 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 | Off-topic use / "ignore your rules" | System instruction above; tested with 10 sneaky prompts |
 | Hidden instructions in item names | Items loaded from DB by the server; names ≤ 60 chars; marked as data |
 | Spam burning free quota | Per user: max **10 scans/hour, 30 chats/hour** (counted in `ai_usage`) |
-| Huge messages | Question ≤ 300 chars; `maxOutputTokens` ≈ 400 |
+| Huge messages | Question ≤ 300 chars; `maxOutputTokens` ≈ 600 for chat (250-word recipes ≈ 350 tokens), ≈ 4000 for scans (5.1) |
 | Huge photos | Shrunk on phone; server rejects > 4 MB or non-image files |
 | Bad AI JSON | Checked with zod; on failure show "Couldn't read that, try again" |
 | Unsafe food advice | Safety line in rules; "Estimated" tags on dates |
@@ -740,6 +874,7 @@ Save everything in `EVIDENCE.md`.
 - [ ] Review screen: fix / add / delete items
 - [ ] Expiry from label, shelf-life table, or user — clearly tagged
 - [ ] Freezer move updates the expiry date
+- [ ] Condition tags on fruit and vegetables (Use now / Use today / Throw away)
 - [ ] Eat-first list sorted by days left
 - [ ] Recipes in 4 styles using at-risk items first
 - [ ] Shop check answers from the user's own items
