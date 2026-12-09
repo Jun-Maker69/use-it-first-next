@@ -1,5 +1,5 @@
 "use client";
-// Light / dark / follow my phone. The choice is saved on this device only.
+// Light / dark / follow device. The choice is saved on this device only.
 // The same logic runs once before the page paints (THEME_SCRIPT in the layout), so there is no white flash.
 import { useSyncExternalStore } from "react";
 

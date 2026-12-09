@@ -24,7 +24,7 @@ export default function Me() {
       <section className={`${card} flex flex-col gap-2`}>
         <h2 className="font-semibold">Look</h2>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
-          {([["system", "📱 Follow my phone"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]] as Array<[ThemePref, string]>).map(([id, label]) => (
+          {([["system", "📱 Follow device"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]] as Array<[ThemePref, string]>).map(([id, label]) => (
             <button key={id} role="radio" aria-checked={theme === id} onClick={() => setThemePref(id)}
               className={`rounded-xl border px-2 py-3 text-xs font-semibold ${theme === id ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 dark:border-zinc-700"}`}>
               {label}
