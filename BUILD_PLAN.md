@@ -956,13 +956,13 @@ Rescue rate = used / (used + thrown)
 
 ---
 
-## Phase 9 – Safety and limits (🤖 1 hr) 🟡 Built 9 Dec, waiting for you to re-run `schema.sql`
+## Phase 9 – Safety and limits (🤖 1 hr) ✅ Done 9 Dec
 
 **Built:** with a database, all three AI routes need a valid sign-in (a request with no sign-in or a fake one gets HTTP 401) and count against hourly limits: **10 photo scans, 30 label scans and 30 chats per user per hour**. The count is kept by `consume_ai_quota` in `supabase/schema.sql`; users can read their own usage but can't add or delete rows, so they can't reset it. Over the limit → HTTP 429 "You've reached the hourly limit. Try again in a bit." A bad request (not a photo, too big, too long) is refused before it uses up a call. Without a database (a teammate running it with their own key) there is no sign-in and no limit.
 
 **Safety test (9 Dec, `node --env-file=.env.local scripts/test-safety.mjs`): ✅ 20 of 20** (10 normal, 10 sneaky; see the table in 9.2).
 
-**Waiting for:** you run the updated `supabase/schema.sql` again in the SQL Editor (it adds the limit function), then `node --env-file=.env.local scripts/test-limits.mjs` must print all ✅.
+**Checked 9 Dec:** you re-ran `supabase/schema.sql`, and `node --env-file=.env.local scripts/test-limits.mjs` printed all ✅ (no sign-in → 401, fake sign-in → 401, 10 scans allowed, the 11th → 429, users can't reset their count). In the browser, a photo scan and a recipe both work with the sign-in.
 
 **Known limit:** someone can make many anonymous accounts to get more calls. Supabase limits anonymous sign-ins per network, and Google's free quota is the final cap (there is no bill). A "Save my account" login would tighten this later.
 
@@ -1097,6 +1097,7 @@ Save everything in `EVIDENCE.md`.
 
 ## Later (after the hackathon)
 
+- Save pending changes if the page is closed or reloaded right after a tap (a save still in flight can be lost)
 - **"Save my account"** button in the Me tab (optional email link, keeps the same food and works on other phones). Anonymous accounts lose their food if the browser data is cleared. Needs Supabase email settings
 
 - **"✓ I cooked this"** button on the recipe page: marks the ticked food used and asks "Any leftovers?" once (replaces the removed pop-up; see 4.4 #4)
