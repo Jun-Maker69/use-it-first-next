@@ -45,13 +45,30 @@ Take a photo of your groceries (or type a food's name). MakanFirst shows what to
 
 **Next:** receipt import, family sharing, email login so food follows you to a new phone, an "I cooked this" button, more languages (Chinese, Malay, Tamil), sharing extra food with neighbours, and a weekly savings summary.
 
-## 7. How we will know it works
+## 7. Expected impact (an illustration, not a measurement)
+
+We have not yet measured how much food the app saves in real homes, so we do not claim a result. Here is what we expect, with the assumptions written out so anyone can check the maths.
+
+- Each food the app helps someone use up instead of throw away saves about **S$3 and 0.4 kg**. This is a little below the average in the app's own food table (about S$3.50 and 0.5 kg per food), so it is a cautious guess.
+- A year has 52 weeks.
+
+| What-if: foods rescued per week in one home | Saved per home per year | If 1,000 homes did this |
+|---|---|---|
+| 1 food | about S$156 and 21 kg | about S$156,000 and 21 tonnes |
+| 2 foods | about S$312 and 42 kg | about S$312,000 and 42 tonnes |
+| 3 foods | about S$468 and 62 kg | about S$468,000 and 62 tonnes |
+
+How to read it: our survey shows homes throw food away at least a few times a month, and the national figure is S$342 million a year. One rescued food a week is a small step for one home, and it adds up across many homes. The sample numbers shown in the demo kitchen are made-up sample data, not results.
+
+**How we will test it next:** ask about 20 households to use the app for four weeks. The app already counts what each home used and what it threw away, so we can compare their "Finished" and "Toss" counts, and ask how often they threw food away before.
+
+## 8. How we will know it works
 
 - **Today:** the app counts what was used and what was thrown away, so every user gets their own number.
 - **Not measured yet:** how much waste the app really prevents. That needs real households over several weeks. We say so openly, and it is our next step.
 - **Measured so far:** safety, privacy, limits and behaviour tests. See [EVIDENCE.md](../EVIDENCE.md).
 
-## 8. Limits and risks
+## 9. Limits and risks
 
 | Risk | What we did |
 |---|---|
@@ -60,3 +77,24 @@ Take a photo of your groceries (or type a food's name). MakanFirst shows what to
 | Free plan limits | Each phone: 10 photo scans and 30 recipe requests an hour; a backup AI model; clear messages when a limit is reached |
 | Privacy | Private accounts, a database that shows each phone only its own food, no photos stored, secret keys kept on the server |
 | Cost | Runs on free plans today. At scale it would need a paid AI plan, which is the first cost to plan for |
+
+## 10. What we built, and what we used
+
+**Built by our team during the event.** The whole app: the screens, the AI connection and its safety checks, the date and shelf-life logic, the savings maths, the private database and its rules, the daily reminders, 69 automated tests, and these docs. That is over 4,000 lines of code in `src/`. The full history is public in this repo. The project was set up on 8 Dec (the first commit is the starter template), and nearly all of the code was written on 9 and 10 Dec.
+
+**What we decided.** What to build, how it should look and behave, which AI rules to enforce, and what to cut to keep it simple. We tested it on real phones.
+
+**What we used** (all welcome under the HackRift brief):
+- **AI model:** Google Gemini (through its public API) for photos, labels and recipes.
+- **AI-assisted coding:** Kiro Crew helped us write and test the code.
+- **Open-source tools:** Next.js, React, Tailwind CSS, Zod, the Supabase client, and the web-push library.
+- **Starter template:** the standard Next.js starter (`create-next-app`).
+- **Free services:** Supabase (database) and Vercel (hosting and a daily job).
+
+## 11. HackRift themes
+
+- **Planet:** less food thrown away and burned.
+- **Trust:** private accounts, no stored photos, safety checks, and honest limits on what the AI can do.
+- **Resilience:** helps a household stretch its grocery money.
+- **Potential:** a clear list of what comes next.
+- **Community:** sharing extra food with neighbours and community fridges is on our next list.
