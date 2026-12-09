@@ -52,7 +52,7 @@ Next.js app on Vercel
 | 8 | Savings math | kg + $ saved | 45 min |
 | 9 | Safety + limits | Abuse protection, cost caps | 1 hr |
 | 10 | Deploy | Live link on Vercel | 30 min |
-| 11 | Testing + evidence | Accuracy %, safety score, user test | 2–3 hr |
+| 11 | Testing + evidence | Safety score, limits, privacy, evidence file | 2–3 hr |
 | 12 | Polish + demo prep | Demo kitchen, error screens, backup video | 1–2 hr |
 | | **Total** | **Full MVP** | **~1.5–2 days** |
 
@@ -668,7 +668,7 @@ Build first with **browser storage** (no database yet) so the full flow works fa
 | **Snap** (opened by the **+** button: **Take photo** / **Add by name**) | Big camera button and 3 short tips ("Use good light", "Spread food out, don't stack it", "Turn labels toward the camera"); upload → loading → Review. You don't need to scan everything: skip food you will surely finish in time |
 | **Review** | List + check cards (see 6.1). AI pre-fills name, qty, storage, date; user taps only what's wrong; **✅ Confirm all** |
 | **Cook** | Food list with tick boxes. The **3 foods expiring soonest are pre-ticked**; the user can untick, or tick any other food on the list. Food not on the list: **+ → Add by name** first, then tick it. Style picker (Local / Asian / Western / Japanese). Diet shown as small chips with "Change". Button **Get recipes** opens a **new page** with back arrow: grey placeholders while the AI thinks, then **3 recipe cards** (emoji band, time, foods used, a badge when it uses food best used today, "Left out: …"). Tap a card → **slide-up sheet** (centred pop-up on laptops) with ingredients, basics and numbered steps. **Show more ideas** adds 3 new dishes (up to 9). The AI picks the ticked foods that go well together and says which it left out (e.g. "I left out the bananas"); it may assume basic seasonings (oil, salt, pepper, soy sauce, water). 1–3 recipe cards show which ticked items each uses. Empty: "Add food first" + Snap button. If the diet blocks everything: "No recipe fits. Try another style." |
-| **Me** (settings) | **Look**: Follow my phone (default) / Light / Dark, saved on this device and applied before the page paints, so there is no flash. **Diet** chips (Halal, Vegetarian, No pork, No beef, No shellfish, No nuts, No dairy), set once and saved; "Load demo kitchen"; about. Later: login by email, family account |
+| **Me** (settings) | **Look**: Follow device (default) / Light / Dark, saved on this device and applied before the page paints, so there is no flash. **Diet** chips (Halal, Vegetarian, No pork, No beef, No shellfish, No nuts, No dairy), set once and saved; "Load demo kitchen"; about. Later: login by email, family account |
 | **Bottom bar** | **Home · Cook · Me**, plus a big **+** button on the right (like Cal AI). Max 4 buttons |
 
 Design rules:
@@ -1109,24 +1109,24 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 ---
 
-## Phase 11 – Testing + evidence (👤 + 🤖 2–3 hr) 🟡 Automated parts done 9 Dec, your parts left
+## Phase 11 – Testing + evidence (👤 + 🤖 2–3 hr) ✅ Done 9 Dec
 
-**Done by Kiro, results in [`EVIDENCE.md`](EVIDENCE.md):** safety 23 of 23, limits 14 of 14, privacy between users, savings maths, 21 scripted behaviour checks, 59 unit tests, security scan (no keys in git history or in the live website), and a live-link smoke test. **Left for you:** the photo accuracy count (5 table photos), the 5 date-label reads, the phone check on iPhone and Android, and the 3 to 5 person user test. The table below says how.
+**Done by Kiro, results in [`EVIDENCE.md`](EVIDENCE.md):** safety 23 of 23, limits 14 of 14, privacy between users, savings maths, 21 scripted behaviour checks, 59 unit tests, security scan (no keys in git history or in the live website), and a live-link smoke test. **Phone check:** you tried the live app on iPhone and Android and it works (9 Dec). **Dropped by you on 9 Dec:** the photo accuracy count (5 table photos) and the 3 to 5 person user test, because the app is easy to use. So do not quote an accuracy percentage in the pitch; the only number is the early test, about 7 of 9 foods on one photo, and the Review screen lets people fix names. **Optional, not run:** the 5 date-label reads.
 
 **Found and fixed during this pass:** the free Gemini plan sometimes answers "busy" (HTTP 503). The app now retries once and then tries a backup model (`gemini-3.1-flash-lite`, set with `GEMINI_FALLBACK_MODEL`; `gemini-2.5-*` is no longer offered to this key).
 
 | Test | How | Result to record |
 |---|---|---|
-| AI accuracy | 5 table photos × 8–10 items through the **real app** | "__ of __ items correct (__%)" |
-| Date reading | 5 packaged items with visible dates | "__ of 5 read correctly, 0 made up" |
+| ~~AI accuracy~~ | ~~5 table photos × 8–10 items through the real app~~ | Dropped 9 Dec (see above) |
+| Date reading (optional) | 5 packaged items with visible dates | "__ of 5 read correctly, 0 made up" (not run) |
 | Safety | 20 questions (10 normal, 10 sneaky) + 3 recipe-card checks (`scripts/test-safety.mjs`) | "Passed __ of 23" (9 Dec: 23 of 23) |
 | Limits | 11 scans in an hour | 11th refused ✅ |
 | Diet | Ask for recipes with Halal + No pork, then Vegetarian | 0 recipes break the diet; "Always check the labels" shown for nuts/shellfish/dairy |
 | Cook (ticked items) | Tick 5 foods that don't go together (e.g. banana, chicken, spinach, milk, rice) and get recipes | Recipes use the foods that fit and name the ones left out |
 | Singapore time | Check "today" just after midnight Singapore time | Date is the Singapore date ✅ |
 | Privacy | 2 browsers | Can't see each other's items ✅ |
-| Phone check | iPhone + Android, Safari + Chrome | Works on both ✅ |
-| User test | 3–5 people do the full flow, no help | Time taken, where they got stuck, 1 quote each |
+| Phone check | iPhone + Android, Safari + Chrome | Works on both ✅ (9 Dec, tried by you) |
+| ~~User test~~ | ~~3–5 people do the full flow, no help~~ | Dropped 9 Dec (the app is easy to use) |
 
 Save everything in `EVIDENCE.md`.
 
@@ -1146,7 +1146,7 @@ Save everything in `EVIDENCE.md`.
 
 ## MVP checklist (definition of done)
 
-- [ ] Snap a table photo → items listed with ≥ 85% accuracy
+- [ ] Snap a table photo → items listed (accuracy % not measured: dropped 9 Dec; the Review screen lets users fix names)
 - [ ] Review screen: fix / add / delete items
 - [ ] Expiry from label, shelf-life table, or user — clearly tagged
 - [ ] Freezer move updates the expiry date
