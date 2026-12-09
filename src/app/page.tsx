@@ -138,7 +138,7 @@ export default function Home() {
             <div className={card}><div className="text-2xl font-bold">{stats.allTime.thrown}</div><div className="text-xs text-zinc-500">thrown away</div></div>
           </div>
           <p className="mt-3 text-center text-xs text-zinc-500">
-            This week: {stats.week.used} used, {stats.week.thrown} thrown away. Estimated, from food you added.
+            This week: {stats.week.used} used, {stats.week.thrown} thrown away.
           </p>
         </Sheet>
       )}
