@@ -793,9 +793,9 @@ Same rules as [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec):
 
 ---
 
-## Phase 7 – Database + login (👤 + 🤖 2 hr) 🟡 Code built 9 Dec, waiting for your 2 Supabase steps
+## Phase 7 – Database + login (👤 + 🤖 2 hr) ✅ Done 9 Dec
 
-**Built:** `supabase/schema.sql` (safe to run more than once), `src/lib/storage.ts` (food saved in the database, or in the browser if there is no database), `src/lib/db.ts` (row mapping, tested), `src/lib/supabase.ts` (anonymous sign-in), `src/lib/server-supabase.ts`, `/api/chat` loads the signed-in user's foods and diet from the database, and `scripts/test-db.mjs` (checks the setup and privacy). If the database can't be reached the app still works from the browser and shows "Saved on this phone only". Food saved in the browser before is moved into the account the first time. **Waiting for:** 7.1a and 7.2a below, then `node --env-file=.env.local scripts/test-db.mjs` must print all ✅.
+**Built:** `supabase/schema.sql` (safe to run more than once), `src/lib/storage.ts` (food saved in the database, or in the browser if there is no database), `src/lib/db.ts` (row mapping, tested), `src/lib/supabase.ts` (anonymous sign-in), `src/lib/server-supabase.ts`, `/api/chat` loads the signed-in user's foods and diet from the database, and `scripts/test-db.mjs` (checks the setup and privacy). If the database can't be reached the app still works from the browser and shows "Saved on this phone only". Food saved in the browser before is moved into the account the first time. **Checked 9 Dec:** 7.1a and 7.2a done by you, and `node --env-file=.env.local scripts/test-db.mjs` printed all ✅ (each phone only sees its own food). **Decision:** no required sign-in; each phone gets a private anonymous account.
 
 ### 7.1 Login – no sign-up needed
 
@@ -912,7 +912,9 @@ create index if not exists ai_usage_user_time on ai_usage (user_id, used_at);
 
 ---
 
-## Phase 8 – Savings math (🤖 45 min)
+## Phase 8 – Savings math (🤖 45 min) ✅ Done 9 Dec
+
+**Built:** the maths is `savingsStats` in `src/lib/kitchen.ts`, and the 3 cards on Home show it. Price and weight can be edited in the food's details sheet. **Checked:** unit tests, and a database round trip in `scripts/test-db.mjs` (3 used + 1 thrown = 75%, $12 and 2.1 kg). In the browser the food, the diet and the savings survive a page reload.
 
 ```
 Used it up  → saved += item price, saved_kg += item weight
@@ -1066,6 +1068,8 @@ Save everything in `EVIDENCE.md`.
 ---
 
 ## Later (after the hackathon)
+
+- **"Save my account"** button in the Me tab (optional email link, keeps the same food and works on other phones). Anonymous accounts lose their food if the browser data is cleared. Needs Supabase email settings
 
 - **"✓ I cooked this"** button on the recipe page: marks the ticked food used and asks "Any leftovers?" once (replaces the removed pop-up; see 4.4 #4)
 - Recipes as separate cards (the AI returns each dish as structured data; needs a 🅓 change and a retest)

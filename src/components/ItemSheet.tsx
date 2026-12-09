@@ -49,6 +49,17 @@ export function ItemSheet(props: {
             onChange={(e) => e.target.value && props.onChange({ ...item, expires: e.target.value, expirySource: "user", needsCheck: undefined })} />
         </label>
 
+        <div className="flex gap-2">
+          <label className="flex-1 text-xs font-semibold text-zinc-500">Price (S$)
+            <input className={input} type="number" inputMode="decimal" min="0" max="9999" step="0.1" value={item.estPriceSgd ?? ""}
+              onChange={(e) => props.onChange({ ...item, estPriceSgd: e.target.value === "" ? undefined : Math.min(9999, Math.max(0, Number(e.target.value))) })} />
+          </label>
+          <label className="flex-1 text-xs font-semibold text-zinc-500">Weight (g)
+            <input className={input} type="number" inputMode="numeric" min="0" max="99999" step="10" value={item.estWeightG ?? ""}
+              onChange={(e) => props.onChange({ ...item, estWeightG: e.target.value === "" ? undefined : Math.min(99999, Math.max(0, Math.round(Number(e.target.value)))) })} />
+          </label>
+        </div>
+
         <div>
           <div className="mb-1 text-xs font-semibold text-zinc-500">Kept in</div>
           <div className="flex gap-2">
