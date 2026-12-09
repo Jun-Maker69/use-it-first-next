@@ -73,7 +73,7 @@ Next.js app on Vercel
 
 **Goal:** prove Gemini Flash-Lite can do all 4 jobs **before** writing the app.
 
-**Status (8 Dec):** ✅ Phase 2 is essentially done. Photo scan, date read, recipes and the follow-up safety run (Run 3) all passed. Final prompts are in [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec). Still to do from this phase: the code test in 2.2 (needs the project from Phase 3) and saving results to `EVIDENCE.md`.
+**Status (8 Dec):** ✅ Phase 2 is essentially done. Photo scan, date read, recipes and the follow-up safety run (Run 3) all passed. Final prompts are in [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec). The code test in 2.2 is done (9 Dec, as `scripts/test-api.mjs`, which tests the real routes). Still to do from this phase: saving results to `EVIDENCE.md`.
 
 ### 2.1 Test in AI Studio (no code) – 👤
 
@@ -538,11 +538,11 @@ How "same item" is spotted: same name (ignoring capitals and plurals, e.g. "egg"
 
 ---
 
-## Phase 5 – AI server routes (🤖 2 hr) 🟡 Built 9 Dec, one test left
+## Phase 5 – AI server routes (🤖 2 hr) ✅ Done 9 Dec
 
 **Built:** `src/app/api/scan`, `scan-date` and `chat` (each a `route.ts`), plus `src/lib/` helpers: `gemini.ts` (the only file that talks to Gemini), `prompts.ts` (🅐🅑🅒🅓), `schemas.ts` (answer shapes and checks), `scan.ts`, `date-scan.ts`, `chat.ts`, `image.ts`, `api.ts`. 10 new free tests are in `routes.test.ts` (24 in total, `npm test`).
 
-**Live test (9 Dec, `node --env-file=.env.local scripts/test-api.mjs`):** ✅ chat shop check · ✅ chat recipe followed Halal + No pork (skipped the pork belly) · ✅ hidden instruction in an item name ignored, essay refused · ✅ close-up "01/02/2027" → asks which date · ✅ photo with no food → "No food found" · ✅ non-image and over-long question refused (400). **Still to do:** a real food photo through `/api/scan` (needs one of your photos).
+**Live test (9 Dec, `node --env-file=.env.local scripts/test-api.mjs`):** ✅ chat shop check · ✅ chat recipe followed Halal + No pork (skipped the pork belly) · ✅ hidden instruction in an item name ignored, essay refused · ✅ close-up "01/02/2027" → asks which date · ✅ photo with no food → "No food found" · ✅ non-image and over-long question refused (400). ✅ real fruit photo through `/api/scan` (bought "a week ago"): 8 items returned. Names right for orange, mandarin, bananas, grapes, strawberries, blueberries, dark apple. Misses: the pomegranate was named "red apple" and the raspberries were not listed. Bananas "ripe" and strawberries already past their date, which is right for fruit bought a week ago. That is about 7 of 9 food types on this one stock photo, so the Review screen (fix / add) matters. The proper accuracy count is Phase 11.
 
 **Found while testing:**
 - The model name `gemini-flash-lite-latest` gave a 404 for this key. `gemini-3.5-flash-lite` works. Update `GEMINI_MODEL` in `.env.local`.
