@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyBoughtChoice, createItem, defaultStorage, demoKitchen, emojiFor, formatDay, groupItems, isStale, itemTag,
+  applyBoughtChoice, createItem, defaultStorage, demoKitchen, emojiFor, formatDay, groupItems, iconFor, isStale, itemTag,
   makeLeftover, markThrown, searchItems, markUsed, preTicked, savingsStats, undoResolve,
 } from "./kitchen.ts";
 import { shelfLifeData as data } from "./shelf-life.ts";
@@ -31,18 +31,22 @@ test("groups: use today / this week / later, soonest first, only food still in t
   assert.deepEqual(g.later.map((i) => i.id), ["f", "d"]);
 });
 
-test("tags and colours (6.3)", () => {
-  assert.deepEqual([itemTag(mk({ expires: "2026-12-08" }), T).tone, itemTag(mk({ expires: "2026-12-08" }), T).label], ["red", "Expired"]);
-  assert.equal(itemTag(mk({ expires: "2026-12-09" }), T).label, "Use today");
-  assert.equal(itemTag(mk({ expires: "2026-12-10" }), T).tone, "orange");
-  assert.deepEqual([itemTag(mk({ expires: "2026-12-14" }), T).tone, itemTag(mk({ expires: "2026-12-14" }), T).label], ["green", "~5 days"]);
-  assert.equal(itemTag(mk({ condition: "overripe" }), T).label, "Use now");
-  assert.equal(itemTag(mk({ condition: "wilting" }), T).label, "Use today");
-  const mould = itemTag(mk({ category: "bread", condition: "spoiled" }), T);
-  assert.equal(mould.label, "Throw away");
+test("tags and colours (6.3): plain words", () => {
+  const tag = (o: Partial<Item>) => itemTag(mk(o), T);
+  assert.deepEqual([tag({ expires: "2026-12-08" }).tone, tag({ expires: "2026-12-08" }).label], ["red", "Expired yesterday"]);
+  assert.equal(tag({ expires: "2026-12-06" }).label, "Expired 3 days ago");
+  assert.deepEqual([tag({ expires: "2026-12-09" }).tone, tag({ expires: "2026-12-09" }).label], ["orange", "Expires today"]);
+  assert.deepEqual([tag({ expires: "2026-12-10" }).tone, tag({ expires: "2026-12-10" }).label], ["orange", "Expires tomorrow"]);
+  assert.deepEqual([tag({ expires: "2026-12-14" }).tone, tag({ expires: "2026-12-14" }).label], ["green", "5 days left"]);
+  assert.equal(tag({ expires: "2026-12-30" }).label, "3 weeks left");
+  assert.equal(tag({ expires: "2027-06-09" }).label, "6 months left");
+  assert.equal(tag({ condition: "overripe" }).label, "Very ripe. Use now");
+  assert.equal(tag({ condition: "wilting" }).label, "Wilting. Use today");
+  const mould = tag({ category: "bread", condition: "spoiled" });
+  assert.equal(mould.label, "Looks bad. Throw away");
   assert.match(mould.hint ?? "", /whole loaf/);
-  assert.equal(itemTag(mk({ expires: "2026-12-01" }), T).label, "Still have this?");
-  assert.equal(itemTag(mk({ expires: null }), T).label, "No date");
+  assert.equal(tag({ expires: "2026-12-01" }).label, "Still have this?");
+  assert.equal(tag({ expires: null }).label, "No date yet");
 });
 
 test("still have this: only 7+ days past the date", () => {
@@ -120,6 +124,17 @@ test("search: finds food in the kitchen, ignores plurals and capitals, skips fin
   assert.deepEqual(searchItems(items, "   "), []);
 });
 
+test("pictures: an emoji where there is one, a letter tile for other food without one", () => {
+  const tofu = iconFor({ name: "tofu", category: "other" });
+  assert.ok(tofu.kind === "tile" && tofu.letter === "T");
+  assert.equal(iconFor({ name: "Tempeh", category: "other" }).kind, "tile");
+  assert.deepEqual(iconFor({ name: "mango", category: "fruit" }), { kind: "emoji", glyph: "🥭" });
+  assert.deepEqual(iconFor({ name: "egg noodles", category: "grain" }), { kind: "emoji", glyph: "🍜" });
+  assert.deepEqual(iconFor({ name: "sweet potato", category: "vegetable" }), { kind: "emoji", glyph: "🍠" });
+  assert.deepEqual(iconFor({ name: "romanesco", category: "vegetable" }), { kind: "emoji", glyph: "🥬" });
+  assert.equal(iconFor({ name: "pomegranate", category: "other" }).kind, "tile");
+});
+
 test("short dates", () => {
   assert.equal(formatDay("2026-12-23"), "23 Dec");
   assert.equal(formatDay(null), "no date");
@@ -127,7 +142,8 @@ test("short dates", () => {
 
 test("emoji: by name first, then category", () => {
   assert.equal(emojiFor({ name: "Bananas", category: "fruit" }), "🍌");
-  assert.equal(emojiFor({ name: "leftover curry", category: "cooked" }), "🍲");
+  assert.equal(emojiFor({ name: "leftover curry", category: "cooked" }), "🍛");
+  assert.equal(emojiFor({ name: "cooked rice", category: "cooked" }), "🍲");
   assert.equal(emojiFor({ name: "red grapes", category: "fruit" }), "🍇");
   assert.equal(emojiFor({ name: "grapefruit", category: "fruit" }), "🍎"); // not a grape
 });

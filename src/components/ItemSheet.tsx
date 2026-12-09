@@ -1,7 +1,9 @@
 "use client";
 // Tap a food on Home: edit amount or date, move it, mark it opened, or remove it (BUILD_PLAN 4.4, Phase 6).
 import { markOpened, moveStorage, openedDays } from "../lib/expiry.ts";
-import { emojiFor, itemTag, labelTypeText, sourceLabel } from "../lib/kitchen.ts";
+import { itemTag, labelTypeText, sourceLabel } from "../lib/kitchen.ts";
+import { FoodIcon } from "./FoodIcon.tsx";
+import { TagPill } from "./TagPill.tsx";
 import { shelfLifeData } from "../lib/shelf-life.ts";
 import type { Item, Storage } from "../lib/types.ts";
 import type { ReactNode } from "react";
@@ -24,10 +26,10 @@ export function ItemSheet(props: {
   const kind = labelTypeText(item);
 
   return (
-    <Sheet title={`${emojiFor(item)} ${item.name}`} onClose={props.onClose}>
+    <Sheet title={item.name} icon={<FoodIcon item={item} size="lg" />} onClose={props.onClose}>
       <div className="flex flex-col gap-4">
         <div className="text-sm">
-          <b>{tag.label}</b>{tag.hint ? ` · ${tag.hint}` : ""}
+          <TagPill tone={tag.tone}>{tag.label}</TagPill>{tag.hint ? <span> {tag.hint}</span> : null}
           <div className="text-xs text-zinc-500">
             {sourceLabel(item)}{kind ? ` · ${kind}` : ""}{item.printedText ? ` · printed "${item.printedText}"` : ""}
             {item.opened ? ` · Opened ${item.opened}` : ""}

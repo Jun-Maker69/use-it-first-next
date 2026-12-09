@@ -662,11 +662,11 @@ Build first with **browser storage** (no database yet) so the full flow works fa
 
 | Screen | What's on it |
 |---|---|
-| **Home** | **3 savings cards** at the top (this week; all three have the same layout: label, big number, a 44 px graphic, "last 7 days"; no "estimated" note): 💰 **$ saved** and 🌍 **kg rescued**, each with a small 7-day bar chart; ♻️ **Used up** with a big % and a ring (the rescue rate), the same size as the other two. Tap a card for all-time totals, which also show the used and thrown counts. Before any food is used: "Use up your first food to see what you save". **Search box** (live filter as you type; "egg" finds "eggs"; nothing found → "Not on your list" + "Add it by name"; no AI, no waiting). Then the **Eat first list in 3 groups**: **USE TODAY** (expired, today, tomorrow, overripe or wilting), **THIS WEEK** (2–7 days), **LATER** (8+ days, folded). Every row shows emoji, name, a coloured bar and tag (6.3), and two quick **outlined** buttons with plain action words (no tick mark, so they don't look like a status): **Finished** (used it up) and **🗑 Toss** (threw it away). Until the first food is finished or tossed, a short line explains them. Tapping the row itself opens a sheet with: "Opened" (dairy, sauce, drink), "Move to freezer" / "Move to fridge" (frozen items), edit amount or date. **Undo** for 5 seconds after either quick button. Items 7+ days past their date show "Still have this?" (grey, inside USE TODAY). Empty state: "Snap your groceries, or add one item by name" |
+| **Home** | **3 savings cards** at the top (this week; all three have the same layout: label, big number, a 44 px graphic, "last 7 days"; no "estimated" note): 💰 **$ saved** and 🌍 **kg rescued**, each with a small 7-day bar chart; ♻️ **Used up** with a big % and a ring (the rescue rate), the same size as the other two. Tap a card for all-time totals, which also show the used and thrown counts. Before any food is used: "Use up your first food to see what you save". **Search box** (live filter as you type; "egg" finds "eggs"; nothing found → "Not on your list" + "Add it by name"; no AI, no waiting). Then the **Eat first list in 3 groups**: **USE FIRST** (expired, expires today or tomorrow, overripe or wilting), **THIS WEEK** (2–7 days), **LATER** (8+ days, folded). Every row shows emoji, name, a coloured bar and tag (6.3), and two quick **outlined** buttons with plain action words (no tick mark, so they don't look like a status): **Finished** (used it up) and **🗑 Toss** (threw it away). Until the first food is finished or tossed, a short line explains them. Tapping the row itself opens a sheet with: "Opened" (dairy, sauce, drink), "Move to freezer" / "Move to fridge" (frozen items), edit amount or date. **Undo** for 5 seconds after either quick button. Items 7+ days past their date show "Still have this?" (grey, inside USE TODAY). Empty state: "Snap your groceries, or add one item by name" |
 | **Snap** (opened by the **+** button: **Take photo** / **Add by name**) | Big camera button and 3 short tips ("Use good light", "Spread food out, don't stack it", "Turn labels toward the camera"); upload → loading → Review. You don't need to scan everything: skip food you will surely finish in time |
 | **Review** | List + check cards (see 6.1). AI pre-fills name, qty, storage, date; user taps only what's wrong; **✅ Confirm all** |
 | **Cook** | Food list with tick boxes. The **3 foods expiring soonest are pre-ticked**; the user can untick, or tick any other food on the list. Food not on the list: **+ → Add by name** first, then tick it. Style picker (Local / Asian / Western / Japanese). Diet shown as small chips with "Change". Button **Get recipes** opens a **new page** with back arrow: grey placeholders while the AI thinks, then **3 recipe cards** (emoji band, time, foods used, a badge when it uses food best used today, "Left out: …"). Tap a card → **slide-up sheet** (centred pop-up on laptops) with ingredients, basics and numbered steps. **Show more ideas** adds 3 new dishes (up to 9). The AI picks the ticked foods that go well together and says which it left out (e.g. "I left out the bananas"); it may assume basic seasonings (oil, salt, pepper, soy sauce, water). 1–3 recipe cards show which ticked items each uses. Empty: "Add food first" + Snap button. If the diet blocks everything: "No recipe fits. Try another style." |
-| **Me** (settings) | **Diet** chips (Halal, Vegetarian, No pork, No beef, No shellfish, No nuts, No dairy), set once and saved; "Load demo kitchen"; about. Later: login by email, family account |
+| **Me** (settings) | **Look**: Follow my phone (default) / Light / Dark, saved on this device and applied before the page paints, so there is no flash. **Diet** chips (Halal, Vegetarian, No pork, No beef, No shellfish, No nuts, No dairy), set once and saved; "Load demo kitchen"; about. Later: login by email, family account |
 | **Bottom bar** | **Home · Cook · Me**, plus a big **+** button on the right (like Cal AI). Max 4 buttons |
 
 Design rules:
@@ -690,7 +690,7 @@ Add by name → type a name → the app fills storage + days → Home
 HOME
 3 savings cards: $ saved · kg rescued · ring (used up %)  (tap → all-time)
 Search box → matching food (or "Not on your list")
-Eat first list in 3 groups: USE TODAY · THIS WEEK · LATER (folded)
+Eat first list in 3 groups: USE FIRST · THIS WEEK · LATER (folded)
 Each row: [Finished] [🗑 Toss]  (Undo for 5 seconds)  ·  tap the row for more →
      (🗑 = Threw it away)
      Opened (dairy, sauce, drink)
@@ -720,7 +720,7 @@ ME       Diet chips · Load demo kitchen · About
 | Cook | Diet blocks every recipe | "No recipe fits. Try another style." |
 | Home savings cards | No data yet | "Use up your first food to see what you save" |
 
-**Reminders:** the app reminds the user when it is open (colours and the USE TODAY group at the top of Home). It does **not** send phone notifications in the MVP. See "Later".
+**Reminders:** the app reminds the user when it is open (colours and the USE FIRST group at the top of Home). It does **not** send phone notifications in the MVP. See "Later".
 
 ### 6.1 Review screen – list + check cards
 
@@ -756,7 +756,7 @@ Each row / card shows:
 - Changing storage re-calculates the estimated expiry right away (e.g. chicken fridge 2 days → freezer 120 days).
 - "+ Add item" at the bottom for anything the AI missed. Typing just a name is enough; the app fills storage and days (4.4 #11).
 
-### 6.2 Item pictures – emoji by category
+### 6.2 Item pictures – emoji by name, then by category, then a letter tile
 
 No photos are cropped or stored. Each item gets a fixed emoji from its `category` (or a name match):
 
@@ -774,19 +774,25 @@ Optional name matches for common foods (e.g. "banana" → 🍌, "carrot" → �
 
 > Later (not MVP): cropped item photos using item boxes from Gemini. White-background cutouts are skipped – too slow on phones.
 
+**Same-size picture box (9 Dec):** every food picture sits in one fixed square box (`FoodIcon`), so names line up in every row (checked: all boxes 40×40 and every name starts at the same x). About 100 food names map to the closest emoji (noodles 🍜, mango 🥭, curry 🍛, prawns 🦐…); two-word names are checked first, and whole words only ("grapefruit" is not a grape). Food in the group "Other" with no emoji (tofu, tempeh, pomegranate…) gets a **coloured tile with its first letter** instead of the plate with fork. Small boxes are used on recipe chips and cards.
+
 ### 6.3 Colours and tags (Eat first + Review)
 
 Same rules as [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec):
 
+Every tag is a small **pill**: dark text on a soft background (pale rose, amber, green or grey), never bold red text. The words are plain enough for a young child (changed 9 Dec).
+
 | When | Colour | Tag |
 |---|---|---|
-| Date has passed | 🔴 Red | "Expired – check before using" |
-| Date is today or tomorrow | 🟠 Orange | "Use today" |
-| Later | 🟢 Green | "~N days" |
-| Condition = overripe | 🟠 Orange | "Use now" + recipe ideas (e.g. banana bread, smoothie) |
-| Condition = wilting | 🟠 Orange | "Use today" + recipe ideas (e.g. soup, stir-fry) |
-| Condition = spoiled | 🔴 Red | "Throw away" + "If it smells or looks off, throw it away." |
-| Bread with mould | 🔴 Red | "Throw away the whole loaf – mould spreads before you can see it." |
+| Date has passed | 🔴 Pale rose | "Expired yesterday" / "Expired 3 days ago" (hint: check before using) |
+| Date is today | 🟠 Amber | "Expires today" |
+| Date is tomorrow | 🟠 Amber | "Expires tomorrow" |
+| Later | 🟢 Green | "4 days left", then "3 weeks left", "6 months left" |
+| Condition = overripe | 🟠 Amber | "Very ripe. Use now" + recipe ideas (e.g. banana bread, smoothie) |
+| Condition = wilting | 🟠 Amber | "Wilting. Use today" + recipe ideas (e.g. soup, stir-fry) |
+| Condition = spoiled | 🔴 Pale rose | "Looks bad. Throw away" + "If it smells or looks off, throw it away." |
+| Bread with mould | 🔴 Pale rose | "Throw away the whole loaf – mould spreads before you can see it." |
+| No date | ⚪ Grey | "No date yet" |
 | 7+ days past the date | ⚪ Grey | "Still have this?" → Yes / Gone (4.4 #12) |
 | Pack opened | (colour from its date) | "Opened 9 Dec" |
 | Leftovers | (colour from its date) | 🍲 "Leftover [dish]" |

@@ -49,23 +49,34 @@ export interface Tag {
   hint?: string;
 }
 
+/** "4 days left", "2 weeks left", "3 months left" */
+function timeLeft(left: number): string {
+  if (left <= 13) return `${left} days left`;
+  if (left < 60) return `${Math.round(left / 7)} weeks left`;
+  return `${Math.round(left / 30)} months left`;
+}
+
+/** The words on a food's tag. Plain words, so a young child can read them. */
 export function itemTag(item: Item, today: string): Tag {
   if (isStale(item, today)) return { tone: "grey", label: "Still have this?" };
   if (item.condition === "spoiled") {
     return {
-      tone: "red", label: "Throw away",
+      tone: "red", label: "Looks bad. Throw away",
       hint: item.category === "bread"
         ? "Throw away the whole loaf – mould spreads before you can see it."
         : "If it smells or looks off, throw it away.",
     };
   }
-  if (item.expires == null) return { tone: "grey", label: "No date" };
+  if (item.expires == null) return { tone: "grey", label: "No date yet" };
   const left = daysLeft(item.expires, today);
-  if (left < 0) return { tone: "red", label: "Expired", hint: "Check before using" };
-  if (item.condition === "overripe") return { tone: "orange", label: "Use now", hint: "Good for baking or smoothies" };
-  if (item.condition === "wilting") return { tone: "orange", label: "Use today", hint: "Good for soup or stir-fry" };
-  if (left <= 1) return { tone: "orange", label: "Use today" };
-  return { tone: "green", label: `~${left} days` };
+  if (left < 0) {
+    return { tone: "red", label: left === -1 ? "Expired yesterday" : `Expired ${-left} days ago`, hint: "Check before using" };
+  }
+  if (item.condition === "overripe") return { tone: "orange", label: "Very ripe. Use now", hint: "Good for baking or smoothies" };
+  if (item.condition === "wilting") return { tone: "orange", label: "Wilting. Use today", hint: "Good for soup or stir-fry" };
+  if (left === 0) return { tone: "orange", label: "Expires today" };
+  if (left === 1) return { tone: "orange", label: "Expires tomorrow" };
+  return { tone: "green", label: timeLeft(left) };
 }
 
 export function sourceLabel(item: Item): string {
@@ -90,14 +101,45 @@ const EMOJI: Record<Category, string> = {
   vegetable: "🥬", fruit: "🍎", meat: "🍗", seafood: "🐟", dairy: "🥛", egg: "🥚",
   grain: "🍚", bread: "🍞", sauce: "🫙", snack: "🍪", drink: "🧃", cooked: "🍲", other: "🍽️",
 };
-const NAME_EMOJI: Record<string, string> = {
-  banana: "🍌", carrot: "🥕", tomato: "🍅", corn: "🌽", chilli: "🌶️", garlic: "🧄", orange: "🍊",
-  grape: "🍇", strawberry: "🍓", potato: "🥔", mushroom: "🍄", broccoli: "🥦", cucumber: "🥒", apple: "🍎", watermelon: "🍉",
-};
+// Closest emoji for common foods. Two-word names come first. A food with no good emoji (tofu, tempeh…) gets a letter tile.
+const NAME_EMOJI: Array<[string, string]> = [
+  ["sweet potato", "🍠"], ["bok choy", "🥬"], ["choy sum", "🥬"], ["bee hoon", "🍜"], ["fish ball", "🍢"], ["ice cream", "🍨"],
+  ["orange juice", "🧃"], ["hot dog", "🌭"], ["fried rice", "🍛"], ["bell pepper", "🫑"], ["green bean", "🫘"], ["spring onion", "🧅"],
+  ["banana", "🍌"], ["carrot", "🥕"], ["tomato", "🍅"], ["corn", "🌽"], ["chilli", "🌶️"], ["garlic", "🧄"], ["orange", "🍊"],
+  ["mandarin", "🍊"], ["grape", "🍇"], ["strawberry", "🍓"], ["blueberry", "🫐"], ["potato", "🥔"], ["mushroom", "🍄"],
+  ["broccoli", "🥦"], ["cucumber", "🥒"], ["apple", "🍎"], ["watermelon", "🍉"], ["mango", "🥭"], ["pineapple", "🍍"],
+  ["peach", "🍑"], ["pear", "🍐"], ["cherry", "🍒"], ["lemon", "🍋"], ["lime", "🍋"], ["coconut", "🥥"], ["avocado", "🥑"],
+  ["kiwi", "🥝"], ["eggplant", "🍆"], ["brinjal", "🍆"], ["onion", "🧅"], ["ginger", "🫚"], ["pea", "🫛"], ["bean", "🫘"],
+  ["lettuce", "🥬"], ["cabbage", "🥬"], ["spinach", "🥬"], ["kangkong", "🥬"], ["bayam", "🥬"], ["kailan", "🥬"], ["pumpkin", "🎃"],
+  ["olive", "🫒"], ["noodle", "🍜"], ["pasta", "🍝"], ["spaghetti", "🍝"], ["laksa", "🍜"], ["ramen", "🍜"], ["curry", "🍛"],
+  ["congee", "🥣"], ["porridge", "🥣"], ["soup", "🍲"], ["pizza", "🍕"], ["burger", "🍔"], ["sandwich", "🥪"], ["cheese", "🧀"],
+  ["butter", "🧈"], ["honey", "🍯"], ["yogurt", "🥛"], ["yoghurt", "🥛"], ["toast", "🍞"], ["bagel", "🥯"], ["croissant", "🥐"],
+  ["cake", "🍰"], ["cookie", "🍪"], ["biscuit", "🍪"], ["chocolate", "🍫"], ["candy", "🍬"], ["sausage", "🌭"], ["bacon", "🥓"],
+  ["ham", "🥓"], ["steak", "🥩"], ["beef", "🥩"], ["pork", "🥩"], ["chicken", "🍗"], ["duck", "🍗"], ["fish", "🐟"],
+  ["salmon", "🐟"], ["prawn", "🦐"], ["shrimp", "🦐"], ["crab", "🦀"], ["squid", "🦑"], ["oyster", "🦪"], ["lobster", "🦞"],
+  ["salad", "🥗"], ["coffee", "☕"], ["tea", "🍵"], ["juice", "🧃"], ["beer", "🍺"], ["wine", "🍷"],
+];
+
+export type FoodIconSpec = { kind: "emoji"; glyph: string } | { kind: "tile"; letter: string; hue: number };
+
+/** What picture a food gets: an emoji, or (for "other" food with no good emoji) a coloured letter tile. */
+export function iconFor(item: Pick<Item, "name" | "category">): FoodIconSpec {
+  const words = item.name.toLowerCase().split(/[^a-z]+/).filter(Boolean).map(normalizeName); // whole words: "grapefruit" is not "grape"
+  const phrase = words.join(" ");
+  for (const [key, glyph] of NAME_EMOJI) {
+    if (key.includes(" ") ? phrase.includes(key) : words.includes(key)) return { kind: "emoji", glyph };
+  }
+  if (item.category === "other") {
+    const letter = (item.name.trim()[0] ?? "?").toUpperCase();
+    return { kind: "tile", letter, hue: [...item.name.toLowerCase()].reduce((n, c) => n + c.charCodeAt(0), 0) % 6 };
+  }
+  return { kind: "emoji", glyph: EMOJI[item.category] ?? "🍽️" };
+}
+
+/** The emoji alone, for places that need plain text. Foods that get a letter tile fall back to a plate. */
 export function emojiFor(item: Pick<Item, "name" | "category">): string {
-  const words = item.name.toLowerCase().split(/[^a-z]+/).map(normalizeName); // whole words only: "grapefruit" is not "grape"
-  for (const [k, v] of Object.entries(NAME_EMOJI)) if (words.includes(k)) return v;
-  return EMOJI[item.category] ?? "🍽️";
+  const i = iconFor(item);
+  return i.kind === "emoji" ? i.glyph : "🍽️";
 }
 
 // ---------- Changing items ----------

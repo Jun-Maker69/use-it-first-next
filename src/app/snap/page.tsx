@@ -10,7 +10,8 @@ import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
 import type { BoughtChoice } from "../../lib/bought.ts";
 import { findDuplicate, singaporeToday } from "../../lib/expiry.ts";
-import { applyBoughtChoice, emojiFor, formatDay, itemTag } from "../../lib/kitchen.ts";
+import { applyBoughtChoice, formatDay, itemTag } from "../../lib/kitchen.ts";
+import { FoodIcon } from "../../components/FoodIcon.tsx";
 import { shrinkPhoto } from "../../lib/resize.ts";
 import { authHeader } from "../../lib/supabase.ts";
 import { setItems, useKitchen } from "../../lib/storage.ts";
@@ -177,7 +178,7 @@ function SnapScreen() {
 
       {dupCards.map((i) => (
         <div key={`dup-${i.id}`} className={`${card} !border-amber-500 text-sm`}>
-          <p className="font-semibold">{emojiFor(i)} You already have {i.name}{dupOf(i)?.expires ? ` (until ${formatDay(dupOf(i)!.expires)})` : ""}.</p>
+          <p className="flex items-center gap-2 font-semibold"><FoodIcon item={i} size="sm" /> You already have {i.name}{dupOf(i)?.expires ? ` (until ${formatDay(dupOf(i)!.expires)})` : ""}.</p>
           <div className="mt-2 flex gap-2">
             <button className={`${btnSoft} flex-1`} onClick={() => setKeepBoth(new Set(keepBoth).add(i.id))}>Keep both</button>
             <button className={`${btnSoft} flex-1`} onClick={() => setReplace(new Set(replace).add(i.id))}>Replace old</button>
@@ -189,7 +190,7 @@ function SnapScreen() {
         <div key={`chk-${i.id}`} className={`${card} !border-amber-500 text-sm`}>
           {i.needsCheck === "spoiled" ? (
             <>
-              <p className="font-semibold">{emojiFor(i)} {i.name} looks bad{i.conditionSigns ? ` (${i.conditionSigns})` : ""}. Throw away?</p>
+              <p className="flex items-center gap-2 font-semibold"><FoodIcon item={i} size="sm" /> {i.name} looks bad{i.conditionSigns ? ` (${i.conditionSigns})` : ""}. Throw away?</p>
               <p className="text-xs text-zinc-500">If it smells or looks off, throw it away.</p>
               <div className="mt-2 flex gap-2">
                 <button className={`${btnSoft} flex-1`} onClick={() => drop(i.id)}>Yes, throw away</button>
@@ -198,7 +199,7 @@ function SnapScreen() {
             </>
           ) : (
             <>
-              <p className="font-semibold">{emojiFor(i)} Not sure about this one. What is it?</p>
+              <p className="flex items-center gap-2 font-semibold"><FoodIcon item={i} size="sm" /> Not sure about this one. What is it?</p>
               <input className={`${field} mt-2 w-full`} value={i.name} maxLength={60} onChange={(e) => update(i.id, { name: e.target.value })} aria-label="Food name" />
               <button className={`${btnSoft} mt-2 w-full`} onClick={() => update(i.id, { needsCheck: undefined })}>Looks right</button>
             </>
@@ -216,7 +217,7 @@ function SnapScreen() {
             <button key={i.id} onClick={() => setOpenId(i.id)} aria-label={`${i.name}, tap to edit`}
               className={`${card} flex w-full items-center gap-2 !p-3 text-left`}>
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
-              <span className="text-xl">{emojiFor(i)}</span>
+              <FoodIcon item={i} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{i.name}</span>
               <span className="shrink-0 text-xs text-zinc-500">{i.qty} · {formatDay(i.expires)}</span>
               <span className="text-zinc-400">›</span>

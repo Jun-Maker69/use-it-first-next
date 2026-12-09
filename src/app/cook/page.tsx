@@ -7,7 +7,9 @@ import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
 import { singaporeToday } from "../../lib/expiry.ts";
 import { COOK_REQUEST_KEY, type CookRequest } from "../../lib/cook-request.ts";
-import { emojiFor, groupItems, itemTag, preTicked } from "../../lib/kitchen.ts";
+import { groupItems, itemTag, preTicked } from "../../lib/kitchen.ts";
+import { FoodIcon } from "../../components/FoodIcon.tsx";
+import { TagPill } from "../../components/TagPill.tsx";
 import { STYLES } from "../../lib/schemas.ts";
 import { useKitchen } from "../../lib/storage.ts";
 
@@ -67,9 +69,9 @@ export default function Cook() {
             <button key={i.id} onClick={() => toggle(i.id)} aria-pressed={on}
               className={`${card} flex items-center gap-3 !p-2 text-left ${on ? "!border-emerald-600" : ""}`}>
               <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-bold ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 dark:border-zinc-600"}`}>{on ? "✓" : ""}</span>
-              <span className="text-xl">{emojiFor(i)}</span>
+              <FoodIcon item={i} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{i.name}</span>
-              <span className="text-xs text-zinc-500">{tag.label}</span>
+              <TagPill tone={tag.tone} small>{tag.label}</TagPill>
             </button>
           );
         })}

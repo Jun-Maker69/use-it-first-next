@@ -8,9 +8,11 @@ import { demoKitchen } from "../../lib/kitchen.ts";
 import { DIETS } from "../../lib/schemas.ts";
 import { shelfLifeData } from "../../lib/shelf-life.ts";
 import { clearAll, setDiet, setItems, useKitchen } from "../../lib/storage.ts";
+import { setThemePref, useThemePref, type ThemePref } from "../../lib/theme.ts";
 
 export default function Me() {
   const { diet, items, ready, mode } = useKitchen();
+  const theme = useThemePref();
   const [confirmClear, setConfirmClear] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   if (!ready) return <Skeleton rows={3} />;
@@ -18,6 +20,18 @@ export default function Me() {
   return (
     <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
       <h1 className="text-xl font-bold">Me</h1>
+
+      <section className={`${card} flex flex-col gap-2`}>
+        <h2 className="font-semibold">Look</h2>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
+          {([["system", "📱 Follow my phone"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]] as Array<[ThemePref, string]>).map(([id, label]) => (
+            <button key={id} role="radio" aria-checked={theme === id} onClick={() => setThemePref(id)}
+              className={`rounded-xl border px-2 py-3 text-xs font-semibold ${theme === id ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 dark:border-zinc-700"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className={`${card} flex flex-col gap-2`}>
         <h2 className="font-semibold">Diet</h2>

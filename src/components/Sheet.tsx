@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 
 /** A simple bottom sheet. Tap the dark area or × to close. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, icon, onClose, children }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onClick={onClose}>
       <div
@@ -11,7 +11,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
+          <h2 className="flex items-center gap-3 text-lg font-bold">{icon}{title}</h2>
           <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-full bg-zinc-100 text-lg dark:bg-zinc-800">×</button>
         </div>
         {children}

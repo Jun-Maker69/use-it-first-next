@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Sheet, btnSoft, card } from "../../../components/Sheet.tsx";
 import { COOK_REQUEST_KEY, type CookRequest as Request } from "../../../lib/cook-request.ts";
 import { daysLeft, normalizeName, singaporeToday } from "../../../lib/expiry.ts";
-import { emojiFor, groupOf } from "../../../lib/kitchen.ts";
+import { groupOf } from "../../../lib/kitchen.ts";
+import { FoodIcon } from "../../../components/FoodIcon.tsx";
 import { leftOut, type Recipe, type RecipeResult } from "../../../lib/recipes.ts";
 import { flushSaves, getKitchen, useKitchen } from "../../../lib/storage.ts";
 import { authHeader } from "../../../lib/supabase.ts";
@@ -120,11 +121,21 @@ export default function Recipes() {
       )}
 
       {req && (
-        <p className="px-1 text-xs text-zinc-500">
-          From {picked.map((i) => `${emojiFor(i)} ${i.name}`).join(", ") || "your food"} · {req.style} style
+        <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs">
+          <span className="text-zinc-500">Using</span>
+          {picked.map((i) => (
+            <span key={i.id} className="inline-flex items-center gap-1 rounded-full border border-zinc-200 py-0.5 pl-1 pr-2 dark:border-zinc-700">
+              <FoodIcon item={i} size="sm" />{i.name}
+            </span>
+          ))}
+          <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-semibold dark:bg-zinc-800">{req.style} style</span>
+        </div>
+      )}
+      {expiredNames.length > 0 && (
+        <p className="w-fit rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+          {expiredNames.join(", ")} {expiredNames.length === 1 ? "is" : "are"} expired, so I left {expiredNames.length === 1 ? "it" : "them"} out
         </p>
       )}
-      {expiredNames.length > 0 && <p className="px-1 text-xs text-red-600">Not used because it expired: {expiredNames.join(", ")}</p>}
 
       {recipes.map((r, n) => {
         const skipped = leftOut(r, picked.map((i) => i.name));
@@ -139,12 +150,21 @@ export default function Recipes() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-full border border-zinc-200 px-2 py-0.5 font-semibold dark:border-zinc-700">⏱ {r.minutes} min</span>
                 {r.uses.map((u) => {
-                  const it = itemFor(u);
-                  return <span key={u} className="rounded-full border border-zinc-200 px-2 py-0.5 dark:border-zinc-700">{it ? emojiFor(it) : "🍽️"} {u}</span>;
+                  const it = itemFor(u) ?? { name: u, category: "other" as const };
+                  return (
+                    <span key={u} className="inline-flex items-center gap-1 rounded-full border border-zinc-200 py-0.5 pl-1 pr-2 dark:border-zinc-700">
+                      <FoodIcon item={it} size="sm" />{u}
+                    </span>
+                  );
                 })}
               </div>
-              {urgent(r) && <span className="w-fit rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">⏰ Uses food best used today</span>}
-              {skipped.length > 0 && <span className="text-zinc-500">Left out: {skipped.join(", ")}</span>}
+              {urgent(r) && <span className="w-fit rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">⏰ Uses food that expires soon</span>}
+              {skipped.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-zinc-500">
+                  <span>Left out</span>
+                  {skipped.map((x) => <span key={x} className="rounded-full bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">{x}</span>)}
+                </div>
+              )}
             </div>
           </button>
         );

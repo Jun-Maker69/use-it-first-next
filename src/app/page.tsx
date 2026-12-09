@@ -101,7 +101,7 @@ export default function Home() {
           )}
           {groups.today.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="px-1 text-xs font-bold tracking-wide text-zinc-500">USE TODAY ({groups.today.length})</h2>
+              <h2 className="px-1 text-xs font-bold tracking-wide text-zinc-500">USE FIRST ({groups.today.length})</h2>
               {groups.today.map(row)}
             </section>
           )}
