@@ -11,6 +11,7 @@ export function ReminderSettings() {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   useEffect(() => {
     // Reads what this phone can do (browser facts), which only exists after the page is on the phone.
@@ -48,10 +49,20 @@ export function ReminderSettings() {
       {support === "ready" && (
         <>
           {on ? (
-            <div className="flex gap-2">
-              <button className={`${btnSoft} flex-1`} disabled={busy}
-                onClick={async () => { setBusy(true); setNote(await sendTest()); setBusy(false); }}>Send a test</button>
-              <button className={`${btnSoft} flex-1`} disabled={busy}
+            <div className="flex flex-col gap-2">
+              <button className={btnPrimary} disabled={busy || countdown !== null}
+                onClick={async () => {
+                  // A short countdown, so there is time to go to the Home Screen or lock the phone before it arrives.
+                  setNote(null);
+                  const result = sendTest(5); // starts now; the server waits 5 seconds, then sends
+                  for (let n = 5; n >= 1; n--) { setCountdown(n); await new Promise((r) => setTimeout(r, 1000)); }
+                  setCountdown(null);
+                  setBusy(true); setNote(await result); setBusy(false);
+                }}>
+                {countdown !== null ? `Sending in ${countdown}…` : "🔔 Send my reminder in 5 seconds"}
+              </button>
+              <p className="text-xs text-zinc-500">Shows today&apos;s real reminder from your own food. After you tap, leave the app or lock your phone to see it arrive.</p>
+              <button className={btnSoft} disabled={busy || countdown !== null}
                 onClick={async () => { setBusy(true); await turnOff(); setOn(false); setNote("Reminders are off."); setBusy(false); }}>Turn off</button>
             </div>
           ) : (
@@ -60,7 +71,7 @@ export function ReminderSettings() {
                 setBusy(true);
                 const err = await turnOn();
                 setOn(err === null);
-                setNote(err ?? "Reminders are on. Tap Send a test to check.");
+                setNote(err ?? "Reminders are on. Tap Send my reminder to see one now.");
                 setBusy(false);
               }}>🔔 Turn on daily reminders</button>
           )}

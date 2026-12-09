@@ -70,12 +70,17 @@ export async function turnOff(): Promise<void> {
 }
 
 /** Asks the server to send one test reminder to this user's phones. Returns a message for the user. */
-export async function sendTest(): Promise<string> {
+export async function sendTest(delaySeconds = 0): Promise<string> {
   try {
-    const res = await fetch("/api/push/test", { method: "POST", headers: await authHeader() });
+    // The server waits, not this page, so the message still arrives if the user has already left the app.
+    const res = await fetch("/api/push/test", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await authHeader()) },
+      body: JSON.stringify({ delaySeconds }),
+    });
     const data = await res.json();
     if (!res.ok) return data.error ?? "Couldn't send a test.";
-    return data.sent > 0 ? "Sent. It should arrive in a few seconds." : "The test could not be delivered. Turn reminders off and on again.";
+    return data.sent > 0 ? `Sent: "${data.preview}"` : "It could not be delivered. Turn reminders off and on again.";
   } catch {
     return "No internet. Try again when you're back online.";
   }

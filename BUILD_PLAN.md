@@ -1149,7 +1149,7 @@ Save everything in `EVIDENCE.md`.
 
 ### 12.1 Daily reminder (web push, no native app needed)
 
-**What the user sees:** Me tab → **Daily reminder** → "Turn on daily reminders". Once a day (about 8 am Singapore time) each phone that turned it on gets one message, for example "Your milk expired yesterday, and your spinach expires today." (title "Food about to expire"), if something is expired or expires today or tomorrow (expired 7+ days ago is left out). No message on days when nothing is due. "Send a test" and "Turn off" are in the same box. Tapping the message opens the app.
+**What the user sees:** Me tab → **Daily reminder** → "Turn on daily reminders". Once a day (about 8 am Singapore time) each phone that turned it on gets one message, for example "Your milk expired yesterday, and your spinach expires today." (title "Food about to expire"), if something is expired or expires today or tomorrow (expired 7+ days ago is left out). No message on days when nothing is due. **"Send my reminder in 5 seconds"** (a demo button: it sends today's real reminder, built from the user's own food, after a 5-second countdown so there is time to leave the app or lock the phone; the server does the waiting) and "Turn off" are in the same box. If nothing is due it sends "Nothing is about to expire today. Nice work!". Tapping the message opens the app.
 
 **Phones:** Android (Chrome) works after the person allows notifications. iPhone needs the app added to the Home Screen first (Share → Add to Home Screen), then opened from there; the box shows these steps on iPhone Safari. The box is hidden until the reminder key is set up.
 
@@ -1160,7 +1160,7 @@ Save everything in `EVIDENCE.md`.
 *Part 1: make your three secrets (Terminal)*
 1. Open Terminal: press **Cmd + Space**, type `Terminal`, press **Enter**.
 2. Go to the app folder: type `cd /Users/leowjunhao/.kiro/crew/workspace/use-it-first-next` and press **Enter**.
-3. Make the two reminder keys and put them straight into your private `.env.local` file (they are not shown on screen). Paste this whole block and press **Enter**:
+3. **If you already made the keys and the secret** (for example you ran `npx web-push generate-vapid-keys` and `openssl rand -hex 24` and they printed on screen), do not run the block below. Run `echo "" >> .env.local`, then `open -e .env.local`, and type three lines at the very bottom, pasting each value after its `=` sign, with no spaces and no quote marks: `NEXT_PUBLIC_VAPID_PUBLIC_KEY=` (the Public Key), `VAPID_PRIVATE_KEY=` (the Private Key from the same run), `CRON_SECRET=` (the 48-letter secret). Press **Cmd + S** to save, then carry on from step 5 (TextEdit is already open for step 4). Otherwise: make the two reminder keys and put them straight into your private `.env.local` file (they are not shown on screen). Paste this whole block and press **Enter**:
    ```
    echo "" >> .env.local
    node -e 'import("web-push").then(m=>{const k=m.generateVAPIDKeys();console.log("NEXT_PUBLIC_VAPID_PUBLIC_KEY="+k.publicKey);console.log("VAPID_PRIVATE_KEY="+k.privateKey)})' >> .env.local
@@ -1194,7 +1194,7 @@ Save everything in `EVIDENCE.md`.
 
 *Part 5: check, then test on your phone*
 17. In Terminal type `node --env-file=.env.local scripts/test-reminders.mjs` and press **Enter**. Every line must start with ✅. If one starts with ❌, send me that output.
-18. **Android:** open the live link in Chrome. Go to **Me**, scroll to **Daily reminder**, tap **Turn on daily reminders**, tap **Allow**, then tap **Send a test**.
+18. **Android:** open the live link in Chrome. Go to **Me**, scroll to **Daily reminder**, tap **Turn on daily reminders**, tap **Allow**, then tap **Send my reminder in 5 seconds**, and go to your Home Screen or lock the phone.
 19. **iPhone** (iOS 16.4 or newer): open the live link in Safari, tap the **Share** button, tap **Add to Home Screen**, tap **Add**. Open **MakanFirst from the new Home Screen icon**, not from Safari. Then do the same as Android.
 20. The real reminder comes about 8 am Singapore time the next morning, if something is expired or expires today or tomorrow. In Vercel, **Settings → Cron Jobs** lists the daily job.
 

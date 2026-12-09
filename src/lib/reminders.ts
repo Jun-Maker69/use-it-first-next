@@ -59,11 +59,29 @@ export function reminderPayload(count: number, names: string[] | null, days: num
   return { title: soon ? "Food about to expire" : "Food has expired", body: `${sentence}.${moreText}`, url: "/" };
 }
 
-export const TEST_PAYLOAD: PushPayload = {
-  title: "MakanFirst reminders are on",
-  body: "You'll get a message each morning when your food is about to expire.",
+/** Sent by "Send my reminder now" when nothing is due, so the button always shows something. */
+export const NOTHING_DUE_PAYLOAD: PushPayload = {
+  title: "MakanFirst",
+  body: "Nothing is about to expire today. Nice work!",
   url: "/",
 };
+
+/**
+ * The same rule as the daily job in the database (get_due_reminders): food still in the kitchen that is already
+ * expired (up to 6 days ago), or expires today or tomorrow. Sorted soonest first, with the first 3 names and their days left.
+ */
+export function dueFromItems(
+  items: Array<{ name: string; expires: string | null }>, today: string,
+): { count: number; names: string[]; days: number[] } {
+  const dayMs = 86_400_000;
+  const toDay = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d) / dayMs; };
+  const due = items
+    .filter((i): i is { name: string; expires: string } => i.expires != null)
+    .map((i) => ({ name: i.name, left: toDay(i.expires) - toDay(today), expires: i.expires }))
+    .filter((i) => i.left <= 1 && i.left >= -6)
+    .sort((a, b) => a.expires.localeCompare(b.expires) || a.name.localeCompare(b.name));
+  return { count: due.length, names: due.slice(0, 3).map((i) => i.name), days: due.slice(0, 3).map((i) => i.left) };
+}
 
 /** Is this a push address we are willing to send to? Real push services all use https. */
 export function validSubscription(s: unknown): s is { endpoint: string; keys: { p256dh: string; auth: string } } {

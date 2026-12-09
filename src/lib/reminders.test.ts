@@ -1,7 +1,7 @@
 // Free tests for daily reminders (no network, no phones). Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cronAuthorized, reminderPayload, urlBase64ToBytes, validSubscription } from "./reminders.ts";
+import { cronAuthorized, dueFromItems, reminderPayload, urlBase64ToBytes, validSubscription } from "./reminders.ts";
 
 test("message: plain sentences with the days left", () => {
   const body = (count: number, names: string[], days: number[]) => reminderPayload(count, names, days).body;
@@ -26,6 +26,25 @@ test("message: titles, and a safe fallback when the days are missing", () => {
   assert.equal(reminderPayload(1, [], [0]).body, "1 food needs using first.");
   assert.equal(reminderPayload(1, ["milk"], [0]).url, "/");
   assert.ok(reminderPayload(3, ["milk", "spinach", "tofu"], [-1, 0, 1]).body.length < 160, "stays short enough for a phone notification");
+});
+
+test("due food: expired up to 6 days ago, today and tomorrow; soonest first; 3 names", () => {
+  const T = "2026-12-09";
+  const items = [
+    { name: "eggs", expires: "2026-12-25" },       // far away: no
+    { name: "tofu", expires: "2026-12-10" },       // tomorrow
+    { name: "old", expires: "2026-12-01" },        // 8 days ago: no (the app asks "Still have this?")
+    { name: "spinach", expires: "2026-12-09" },    // today
+    { name: "milk", expires: "2026-12-08" },       // yesterday
+    { name: "bread", expires: "2026-12-03" },      // 6 days ago: yes
+    { name: "rice", expires: null },               // no date: no
+  ];
+  const due = dueFromItems(items, T);
+  assert.equal(due.count, 4);
+  assert.deepEqual(due.names, ["bread", "milk", "spinach"]);
+  assert.deepEqual(due.days, [-6, -1, 0]);
+  assert.equal(reminderPayload(due.count, due.names, due.days).body, "Your bread expired 6 days ago, your milk expired yesterday, and your spinach expires today. Plus 1 more.");
+  assert.equal(dueFromItems([{ name: "eggs", expires: "2026-12-25" }], T).count, 0);
 });
 
 test("the daily job only answers the right secret", () => {
