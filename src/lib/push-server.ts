@@ -10,7 +10,7 @@ let ready = false;
 function setup() {
   if (ready) return;
   setVapidDetails(
-    process.env.VAPID_SUBJECT || "https://use-it-first-next.vercel.app",
+    process.env.VAPID_SUBJECT || "https://makanfirst.vercel.app",
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!,
   );

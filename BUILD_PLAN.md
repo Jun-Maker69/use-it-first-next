@@ -1095,7 +1095,7 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 ## Phase 10 – Deploy (👤 + 🤖 30 min) ✅ Done 9 Dec
 
-**Live link:** https://use-it-first-next.vercel.app (Vercel Hobby, from `main` on GitHub). **Checked 9 Dec on the live link,** phone and laptop sizes: demo kitchen, Finished + Undo, 3 recipe cards, a real photo scan → Review → Confirm, food still there after a reload, no page errors; the chat route with no sign-in answers HTTP 401.
+**Live link:** https://makanfirst.vercel.app (Vercel Hobby, from `main` on GitHub). On 10 Dec the address was renamed from `use-it-first-next.vercel.app`, which now redirects to it. Each address keeps its own accounts and Home Screen icon, so phones had to add the app again from the new address. **Checked 9 Dec on the live link,** phone and laptop sizes: demo kitchen, Finished + Undo, 3 recipe cards, a real photo scan → Review → Confirm, food still there after a reload, no page errors; the chat route with no sign-in answers HTTP 401.
 
 **Lesson from the deploy:** Vercel Hobby only builds commits whose author is the Vercel account owner. The first deploy worked because you started it in Vercel; later pushes were "Blocked" because the commits carried the Mac's git email (`leowlimited@gmail.com`, linked to a different GitHub account). Fix: commit with the account's own private GitHub email, `366356050+Jun-Maker69@users.noreply.github.com`. If a deploy shows "Blocked" again, check the commit's author email. Do not upgrade to Pro for this.
 
@@ -1143,7 +1143,8 @@ Save everything in `EVIDENCE.md`.
 - [x] 🤖 Loading animation while scanning ("Reading your groceries…")
 - [x] 🤖 App icon + name so it can be added to the phone home screen (MakanFirst bowl-and-leaf icon, `manifest.ts`)
 - [x] 🤖 **Daily reminder** (built 9 Dec, waiting for your setup steps below)
-- [ ] 🤖 README: what it is, how to run, how to deploy
+- [x] 🤖 README: what it is, how to run, how to deploy (10 Dec)
+- [x] 🤖 `docs/PRD.md` (one-page product summary) and `docs/SCORING.md` (each HackRift criterion mapped to what we built, plus a 60-second try-it list) for the judges (10 Dec)
 - [ ] 👤 Record a 60-second backup demo video
 - [ ] 👤 Prepare real groceries for the live demo
 

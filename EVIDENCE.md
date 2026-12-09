@@ -1,6 +1,6 @@
 # MakanFirst: test evidence
 
-Everything here was measured on 9 December 2026. Live app: https://use-it-first-next.vercel.app
+Everything here was measured on 9 December 2026. Live app: https://makanfirst.vercel.app (the old address, use-it-first-next.vercel.app, redirects to it)
 Items marked **TODO (you)** are optional and not done. On 9 Dec the photo accuracy count and the user test were dropped by the owner, because the app is easy to use.
 
 ## 1. AI reads the food in a photo (Phase 2 and 5)
