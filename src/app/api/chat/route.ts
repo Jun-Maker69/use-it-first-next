@@ -1,4 +1,4 @@
-// POST /api/chat: recipes (and shop check, which the app no longer uses) (BUILD_PLAN 5.3, 7.2).
+// POST /api/chat: recipes as 3 dishes of data, and a text shop check the app no longer uses (BUILD_PLAN 5.3, 7.2).
 // JSON body: { mode: "shop" | "recipe", question, style?, diet?, items?, itemIds? }.
 // A signed-in user: the server loads the foods and diet itself from that user's rows, so nobody can sneak
 // fake items in. Local mode: the browser sends its items, and only 4 checked fields per item reach Gemini.
@@ -8,8 +8,9 @@ import { buildChatMessage } from "../../../lib/chat.ts";
 import { dietFromDb } from "../../../lib/db.ts";
 import { singaporeToday } from "../../../lib/expiry.ts";
 import { askGemini } from "../../../lib/gemini.ts";
-import { CHAT_SYSTEM } from "../../../lib/prompts.ts";
-import { chatBody, chatItem, type ChatBody } from "../../../lib/schemas.ts";
+import { CHAT_SYSTEM, RECIPES_SYSTEM } from "../../../lib/prompts.ts";
+import { buildRecipeMessage, cleanRecipes } from "../../../lib/recipes.ts";
+import { aiRecipes, chatBody, chatItem, recipesResponseSchema, type ChatBody } from "../../../lib/schemas.ts";
 
 export const maxDuration = 30;
 
@@ -42,6 +43,27 @@ export async function POST(req: Request): Promise<Response> {
     const items = z.array(chatItem).safeParse(itemsRes.data);
     if (!items.success) return jsonError("Couldn't read your food, try again.", 502);
     body = { ...body, items: items.data, diet: dietFromDb(settingsRes.data?.diet) };
+  }
+
+  // Recipe mode: 3 dishes as data. The question is not sent to the AI (recipe mode has a fixed ask).
+  if (body.mode === "recipe") {
+    try {
+      const raw = await askGemini({
+        system: RECIPES_SYSTEM,
+        text: buildRecipeMessage(body, singaporeToday()),
+        schema: recipesResponseSchema,
+        maxOutputTokens: 2000, // 3 dishes with steps
+        temperature: 0.6,
+      });
+      const parsed = aiRecipes.safeParse(JSON.parse(raw));
+      if (!parsed.success) {
+        console.error("[chat] bad recipe shape");
+        return jsonError("Couldn't get recipes, try again.", 502);
+      }
+      return Response.json(cleanRecipes(parsed.data, body, singaporeToday()));
+    } catch (err) {
+      return aiErrorResponse(err);
+    }
   }
 
   try {

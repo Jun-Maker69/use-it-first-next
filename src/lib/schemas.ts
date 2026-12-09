@@ -118,5 +118,50 @@ export const chatBody = z.object({
   diet: z.array(z.enum(DIETS)).max(DIETS.length).default([]),
   items: z.array(chatItem).max(200).default([]),
   itemIds: z.array(z.uuid()).max(200).optional(),
+  /** Dish names already shown, so "Show more ideas" gives new ones. */
+  shown: z.array(z.string().trim().max(60)).max(12).optional(),
 });
 export type ChatBody = z.infer<typeof chatBody>;
+
+// ---------- /api/chat, recipe mode: 3 dishes as data ----------
+
+const strs = { type: "array", items: { type: "string" } };
+export const recipesResponseSchema = {
+  type: "object",
+  properties: {
+    refusal: { type: "string", nullable: true },
+    check_labels: { type: "boolean" },
+    recipes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          emoji: { type: "string" },
+          minutes: { type: "integer" },
+          uses: strs,
+          ingredients: strs,
+          basics: strs,
+          steps: strs,
+        },
+        required: ["name", "emoji", "minutes", "uses", "ingredients", "basics", "steps"],
+      },
+    },
+  },
+  required: ["refusal", "check_labels", "recipes"],
+};
+
+export const aiRecipes = z.object({
+  refusal: z.string().nullable(),
+  check_labels: z.boolean(),
+  recipes: z.array(z.object({
+    name: z.string().min(1),
+    emoji: z.string(),
+    minutes: z.number(),
+    uses: z.array(z.string()),
+    ingredients: z.array(z.string()),
+    basics: z.array(z.string()),
+    steps: z.array(z.string()),
+  })).max(8),
+});
+export type AiRecipes = z.infer<typeof aiRecipes>;
