@@ -349,7 +349,7 @@ const dateSchema = {
 ```bash
 # Server only – never exposed to the browser
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-flash-lite-latest   # check AI Studio for the current name
+GEMINI_MODEL=gemini-3.5-flash-lite   # "gemini-flash-lite-latest" gave a 404 on 9 Dec; check AI Studio for the current name
 
 # Safe for the browser (protected by Row Level Security)
 NEXT_PUBLIC_SUPABASE_URL=
@@ -538,7 +538,16 @@ How "same item" is spotted: same name (ignoring capitals and plurals, e.g. "egg"
 
 ---
 
-## Phase 5 – AI server routes (🤖 2 hr)
+## Phase 5 – AI server routes (🤖 2 hr) 🟡 Built 9 Dec, one test left
+
+**Built:** `src/app/api/scan`, `scan-date` and `chat` (each a `route.ts`), plus `src/lib/` helpers: `gemini.ts` (the only file that talks to Gemini), `prompts.ts` (🅐🅑🅒🅓), `schemas.ts` (answer shapes and checks), `scan.ts`, `date-scan.ts`, `chat.ts`, `image.ts`, `api.ts`. 10 new free tests are in `routes.test.ts` (24 in total, `npm test`).
+
+**Live test (9 Dec, `node --env-file=.env.local scripts/test-api.mjs`):** ✅ chat shop check · ✅ chat recipe followed Halal + No pork (skipped the pork belly) · ✅ hidden instruction in an item name ignored, essay refused · ✅ close-up "01/02/2027" → asks which date · ✅ photo with no food → "No food found" · ✅ non-image and over-long question refused (400). **Still to do:** a real food photo through `/api/scan` (needs one of your photos).
+
+**Found while testing:**
+- The model name `gemini-flash-lite-latest` gave a 404 for this key. `gemini-3.5-flash-lite` works. Update `GEMINI_MODEL` in `.env.local`.
+- 🅓 still has the example "Your milk expired yesterday." In the recipe test the AI said "yesterday" for milk that expired 8 days ago. The 🅓 fix is waiting for your OK (see the status note in 9.1).
+- `/api/chat` takes the items from the browser for now. In Phase 7 it loads them from the database (7.2b).
 
 All Gemini calls happen **on the server**. The browser never sees the key.
 
@@ -815,7 +824,7 @@ create policy "own learned" on shelf_life_learned
 | Step | Who | Do this |
 |---|---|---|
 | 7.2a | 👤 | Supabase → **SQL Editor** → paste `schema.sql` → **Run** |
-| 7.2b | 🤖 | Switch the app from browser storage to Supabase |
+| 7.2b | 🤖 | Switch the app from browser storage to Supabase, and make `/api/chat` load the items from the database instead of taking them from the browser |
 | 7.2c | 🤖 | Test: two different browsers can't see each other's items |
 
 > 📷 **Photos are not stored.** They're sent to Gemini and thrown away. Less privacy risk, less storage.
