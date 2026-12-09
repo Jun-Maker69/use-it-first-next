@@ -1144,6 +1144,7 @@ Save everything in `EVIDENCE.md`.
 - [x] 🤖 App icon + name so it can be added to the phone home screen (MakanFirst bowl-and-leaf icon, `manifest.ts`)
 - [x] 🤖 **Daily reminder** (built 9 Dec, waiting for your setup steps below)
 - [x] 🤖 README: what it is, how to run, how to deploy (10 Dec)
+- [x] 🤖 `docs/PRD.md` (one-page product summary) and `docs/SCORING.md` (each HackRift criterion mapped to what we built, plus a 60-second try-it list) for the judges (10 Dec)
 - [ ] 👤 Record a 60-second backup demo video
 - [ ] 👤 Prepare real groceries for the live demo
 

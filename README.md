@@ -62,6 +62,8 @@ Import the repo into Vercel, add the same environment variables, and deploy. `ve
 
 ## More
 
+- [`docs/PRD.md`](docs/PRD.md): the product on one page (problem, who it is for, where the AI is, what is built and next).
+- [`docs/SCORING.md`](docs/SCORING.md): how MakanFirst meets each HackRift scoring criterion, and a 60-second way to try it.
 - [`BUILD_PLAN.md`](BUILD_PLAN.md): the full plan, decisions, flow map and what was tested.
 - [`EVIDENCE.md`](EVIDENCE.md): measured test results, and problems found and fixed along the way.
 - Folders: `src/app` (screens and API routes), `src/lib` (date logic, AI calls, storage; most of it is unit tested), `src/data` (shelf-life tables), `supabase` (database setup), `scripts` (checks you can run).
