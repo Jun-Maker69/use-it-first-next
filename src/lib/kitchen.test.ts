@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyBoughtChoice, createItem, defaultStorage, demoKitchen, emojiFor, groupItems, isStale, itemTag,
+  applyBoughtChoice, createItem, defaultStorage, demoKitchen, emojiFor, formatDay, groupItems, isStale, itemTag,
   makeLeftover, markThrown, searchItems, markUsed, preTicked, savingsStats, undoResolve,
 } from "./kitchen.ts";
 import { shelfLifeData as data } from "./shelf-life.ts";
@@ -118,6 +118,11 @@ test("search: finds food in the kitchen, ignores plurals and capitals, skips fin
   assert.deepEqual(searchItems(items, " EGGS ").map((i) => i.id), ["b", "a"]);
   assert.deepEqual(searchItems(items, "rice"), []);
   assert.deepEqual(searchItems(items, "   "), []);
+});
+
+test("short dates", () => {
+  assert.equal(formatDay("2026-12-23"), "23 Dec");
+  assert.equal(formatDay(null), "no date");
 });
 
 test("emoji: by name first, then category", () => {

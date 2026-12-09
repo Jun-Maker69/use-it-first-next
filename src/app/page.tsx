@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ItemRow } from "../components/ItemRow.tsx";
 import { ItemSheet } from "../components/ItemSheet.tsx";
 import { SavingsCards } from "../components/SavingsCards.tsx";
+import { Skeleton } from "../components/Skeleton.tsx";
 import { Sheet, btnPrimary, btnSoft, card } from "../components/Sheet.tsx";
 import { singaporeToday } from "../lib/expiry.ts";
 import { groupItems, markThrown, markUsed, savingsStats, searchItems, undoResolve } from "../lib/kitchen.ts";
@@ -26,7 +27,7 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [undo]);
 
-  if (!ready) return <div className="p-6 text-center text-sm text-zinc-500">Loading…</div>;
+  if (!ready) return <Skeleton cards rows={4} />;
 
   const today = singaporeToday();
   const groups = groupItems(items, today);

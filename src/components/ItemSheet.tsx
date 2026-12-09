@@ -4,6 +4,7 @@ import { markOpened, moveStorage, openedDays } from "../lib/expiry.ts";
 import { emojiFor, itemTag, labelTypeText, sourceLabel } from "../lib/kitchen.ts";
 import { shelfLifeData } from "../lib/shelf-life.ts";
 import type { Item, Storage } from "../lib/types.ts";
+import type { ReactNode } from "react";
 import { Sheet, btnSoft } from "./Sheet.tsx";
 
 const STORAGES: Array<{ id: Storage; label: string }> = [
@@ -13,10 +14,13 @@ const input = "w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-
 
 export function ItemSheet(props: {
   item: Item; today: string; onClose: () => void; onChange: (next: Item) => void; onGone: () => void;
+  /** Review screen: the name can be fixed too, "Opened" is hidden, and the remove button says "Delete". */
+  draft?: boolean;
+  extra?: ReactNode;
 }) {
   const { item, today } = props;
   const tag = itemTag(item, today);
-  const canOpen = !item.opened && openedDays(shelfLifeData, item.name, item.category) != null;
+  const canOpen = !props.draft && !item.opened && openedDays(shelfLifeData, item.name, item.category) != null;
   const kind = labelTypeText(item);
 
   return (
@@ -29,6 +33,12 @@ export function ItemSheet(props: {
             {item.opened ? ` · Opened ${item.opened}` : ""}
           </div>
         </div>
+
+        {props.draft && (
+          <label className="text-xs font-semibold text-zinc-500">Name
+            <input className={input} value={item.name} maxLength={60} onChange={(e) => props.onChange({ ...item, name: e.target.value })} />
+          </label>
+        )}
 
         <label className="text-xs font-semibold text-zinc-500">Amount
           <input className={input} value={item.qty} maxLength={30} onChange={(e) => props.onChange({ ...item, qty: e.target.value })} />
@@ -51,10 +61,11 @@ export function ItemSheet(props: {
           </div>
         </div>
 
+        {props.extra}
         {canOpen && (
           <button className={btnSoft} onClick={() => props.onChange(markOpened(shelfLifeData, item, today))}>📦 I opened it today</button>
         )}
-        <button className={`${btnSoft} !text-red-600`} onClick={props.onGone}>Remove from my list (not counted)</button>
+        <button className={`${btnSoft} !text-red-600`} onClick={props.onGone}>{props.draft ? "Delete this food" : "Remove from my list (not counted)"}</button>
       </div>
     </Sheet>
   );

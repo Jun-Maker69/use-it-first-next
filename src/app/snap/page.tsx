@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AddForm } from "../../components/AddForm.tsx";
+import { ItemSheet } from "../../components/ItemSheet.tsx";
+import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
 import type { BoughtChoice } from "../../lib/bought.ts";
-import { findDuplicate, moveStorage, singaporeToday } from "../../lib/expiry.ts";
-import { applyBoughtChoice, emojiFor, labelTypeText, sourceLabel } from "../../lib/kitchen.ts";
+import { findDuplicate, singaporeToday } from "../../lib/expiry.ts";
+import { applyBoughtChoice, emojiFor, formatDay, itemTag } from "../../lib/kitchen.ts";
 import { shrinkPhoto } from "../../lib/resize.ts";
-import { shelfLifeData } from "../../lib/shelf-life.ts";
 import { setItems, useKitchen } from "../../lib/storage.ts";
-import type { Item, LabelType, Storage } from "../../lib/types.ts";
+import type { Item, LabelType } from "../../lib/types.ts";
 
 type Step = "pick" | "loading" | "review";
 type DateNote =
@@ -22,9 +23,6 @@ type DateNote =
 
 const BOUGHT: Array<{ id: BoughtChoice; label: string }> = [
   { id: "today", label: "Today" }, { id: "days", label: "2–3 days ago" }, { id: "week", label: "A week ago" },
-];
-const STORAGES: Array<{ id: Storage; label: string }> = [
-  { id: "fridge", label: "Fridge" }, { id: "freezer", label: "Freezer" }, { id: "pantry", label: "Pantry" },
 ];
 const field = "rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-800";
 
@@ -39,12 +37,13 @@ export default function Snap() {
   const [keepBoth, setKeepBoth] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<Record<string, DateNote>>({});
   const [showAdd, setShowAdd] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null); // food whose details are open
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const dateTarget = useRef<string | null>(null);
 
-  if (!ready) return null;
+  if (!ready) return <Skeleton rows={3} />;
   const today = singaporeToday();
 
   async function onPhoto(file: File | undefined) {
@@ -154,6 +153,7 @@ export default function Snap() {
 
   // review
   const dupOf = (i: Item) => findDuplicate(existing, i.name);
+  const openDraft = draft.find((i) => i.id === openId) ?? null;
   const dupCards = draft.filter((i) => dupOf(i) && !replace.has(i.id) && !keepBoth.has(i.id));
   const checkCards = draft.filter((i) => i.needsCheck === "spoiled" || i.needsCheck === "low_confidence");
 
@@ -175,7 +175,7 @@ export default function Snap() {
 
       {dupCards.map((i) => (
         <div key={`dup-${i.id}`} className={`${card} !border-amber-500 text-sm`}>
-          <p className="font-semibold">🥚 You already have {i.name}{dupOf(i)?.expires ? ` (until ${dupOf(i)!.expires})` : ""}.</p>
+          <p className="font-semibold">{emojiFor(i)} You already have {i.name}{dupOf(i)?.expires ? ` (until ${formatDay(dupOf(i)!.expires)})` : ""}.</p>
           <div className="mt-2 flex gap-2">
             <button className={`${btnSoft} flex-1`} onClick={() => setKeepBoth(new Set(keepBoth).add(i.id))}>Keep both</button>
             <button className={`${btnSoft} flex-1`} onClick={() => setReplace(new Set(replace).add(i.id))}>Replace old</button>
@@ -204,50 +204,58 @@ export default function Snap() {
         </div>
       ))}
 
+      <p className="px-1 text-xs text-zinc-500">Check the names. Tap a food to fix its name, amount, storage or date.</p>
+
       <div className="flex flex-col gap-2">
         {draft.map((i) => {
-          const note = notes[i.id];
-          const kind = labelTypeText(i);
+          const tone = itemTag(i, today).tone;
+          const dot = tone === "red" ? "bg-red-500" : tone === "orange" ? "bg-amber-500" : tone === "green" ? "bg-emerald-500" : "bg-zinc-400";
           return (
-            <div key={i.id} className={`${card} flex flex-col gap-2 !p-2`}>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">{emojiFor(i)}</span>
-                <input className={`${field} min-w-0 flex-1 font-semibold`} value={i.name} maxLength={60} onChange={(e) => update(i.id, { name: e.target.value })} aria-label="Food name" />
-                <input className={`${field} w-24`} value={i.qty} maxLength={30} onChange={(e) => update(i.id, { qty: e.target.value })} aria-label="Amount" />
-                <button onClick={() => drop(i.id)} aria-label={`Delete ${i.name}`} className="text-lg">🗑</button>
-              </div>
-              <div className="flex gap-1">
-                {STORAGES.map((s) => (
-                  <button key={s.id} aria-pressed={i.storage === s.id}
-                    onClick={() => setDraft((d) => d.map((x) => (x.id === i.id ? moveStorage(shelfLifeData, x, s.id, today) : x)))}
-                    className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${i.storage === s.id ? "bg-emerald-600 text-white" : "bg-zinc-100 dark:bg-zinc-800"}`}>{s.label}</button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <input type="date" className={`${field} flex-1`} value={i.expires ?? ""} aria-label="Good until"
-                  onChange={(e) => e.target.value && update(i.id, { expires: e.target.value, expirySource: "user", needsCheck: undefined })} />
-                <button onClick={() => { dateTarget.current = i.id; dateRef.current?.click(); }}
-                  className="rounded-lg bg-zinc-100 px-2 py-1.5 text-xs font-semibold dark:bg-zinc-800">📷 Scan date</button>
-              </div>
-              <div className="text-xs text-zinc-500">{sourceLabel(i)}{kind ? ` · ${kind}` : ""}{i.needsCheck === "no_date" ? " · no date yet, please pick one" : ""}</div>
-              {note?.kind === "busy" && <p className="text-xs text-zinc-500">Reading the date…</p>}
-              {note?.kind === "message" && <p className="text-xs text-red-600">{note.text}</p>}
-              {note?.kind === "blurry" && (
-                <div className="text-xs"><p className="text-red-600">{note.text}.</p>
-                  <button className={`${btnSoft} mt-1 !py-2`} onClick={() => setLabelDate(i.id, note.date, note.labelType, note.printedText)}>Use {note.date}</button></div>
-              )}
-              {note?.kind === "pick" && (
-                <div className="text-xs"><p className="font-semibold">Which date?</p>
-                  <div className="mt-1 flex gap-2">
-                    <button className={`${btnSoft} flex-1 !py-2`} onClick={() => setLabelDate(i.id, note.date, note.labelType, note.printedText)}>{note.date}</button>
-                    <button className={`${btnSoft} flex-1 !py-2`} onClick={() => setLabelDate(i.id, note.altDate, note.labelType, note.printedText)}>{note.altDate}</button>
-                  </div></div>
-              )}
-            </div>
+            <button key={i.id} onClick={() => setOpenId(i.id)} aria-label={`${i.name}, tap to edit`}
+              className={`${card} flex w-full items-center gap-2 !p-3 text-left`}>
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+              <span className="text-xl">{emojiFor(i)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{i.name}</span>
+              <span className="shrink-0 text-xs text-zinc-500">{i.qty} · {formatDay(i.expires)}</span>
+              <span className="text-zinc-400">›</span>
+            </button>
           );
         })}
       </div>
       <input ref={dateRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { scanDate(e.target.files?.[0]); e.target.value = ""; }} />
+
+      {openDraft && (
+        <ItemSheet draft item={openDraft} today={today} onClose={() => setOpenId(null)}
+          onChange={(next) => setDraft((d) => d.map((x) => (x.id === next.id ? next : x)))}
+          onGone={() => { drop(openDraft.id); setOpenId(null); }}
+          extra={
+            <div className="flex flex-col gap-2">
+              <button className={btnSoft} onClick={() => { dateTarget.current = openDraft.id; dateRef.current?.click(); }}>📷 Scan the date on the label</button>
+              {openDraft.needsCheck === "no_date" && <p className="text-xs text-red-600">No date yet. Please pick one above.</p>}
+              {notes[openDraft.id]?.kind === "busy" && <p className="text-xs text-zinc-500">Reading the date…</p>}
+              {notes[openDraft.id]?.kind === "message" && <p className="text-xs text-red-600">{(notes[openDraft.id] as { text: string }).text}</p>}
+              {(() => {
+                const note = notes[openDraft.id];
+                if (note?.kind === "blurry") {
+                  return (
+                    <div className="text-xs"><p className="text-red-600">{note.text}.</p>
+                      <button className={`${btnSoft} mt-1 !py-2`} onClick={() => setLabelDate(openDraft.id, note.date, note.labelType, note.printedText)}>Use {formatDay(note.date)}</button></div>
+                  );
+                }
+                if (note?.kind === "pick") {
+                  return (
+                    <div className="text-xs"><p className="font-semibold">Which date?</p>
+                      <div className="mt-1 flex gap-2">
+                        <button className={`${btnSoft} flex-1 !py-2`} onClick={() => setLabelDate(openDraft.id, note.date, note.labelType, note.printedText)}>{formatDay(note.date)}</button>
+                        <button className={`${btnSoft} flex-1 !py-2`} onClick={() => setLabelDate(openDraft.id, note.altDate, note.labelType, note.printedText)}>{formatDay(note.altDate)}</button>
+                      </div></div>
+                  );
+                }
+                return null;
+              })()}
+            </div>
+          } />
+      )}
 
       {showAdd ? (
         <div className={card}>
@@ -257,7 +265,7 @@ export default function Snap() {
         <button className={btnSoft} onClick={() => setShowAdd(true)}>＋ Add item</button>
       )}
 
-      <div className="sticky bottom-4 mt-2">
+      <div className="sticky bottom-0 -mx-3 mt-2 bg-background px-3 pb-4 pt-3">
         <button className={`${btnPrimary} w-full py-4 text-base shadow-lg`} onClick={confirmAll} disabled={draft.length === 0}>
           ✅ Confirm all ({draft.length})
         </button>

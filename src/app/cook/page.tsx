@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { btnPrimary, card } from "../../components/Sheet.tsx";
+import { Skeleton } from "../../components/Skeleton.tsx";
+import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
 import { singaporeToday } from "../../lib/expiry.ts";
 import { COOK_REQUEST_KEY, type CookRequest } from "../../lib/cook-request.ts";
 import { emojiFor, groupItems, itemTag, preTicked } from "../../lib/kitchen.ts";
@@ -15,7 +16,7 @@ export default function Cook() {
   const { items, diet, ready } = useKitchen();
   const [picked, setPicked] = useState<Set<string> | null>(null); // null = use the 3 soonest
   const [style, setStyle] = useState<(typeof STYLES)[number]>("Local");
-  if (!ready) return null;
+  if (!ready) return <Skeleton rows={5} />;
 
   const today = singaporeToday();
   const g = groupItems(items, today);
@@ -43,7 +44,11 @@ export default function Cook() {
         <div className={`${card} flex flex-col items-center gap-3 py-8 text-center`}>
           <div className="text-5xl">🍳</div>
           <p className="font-semibold">Add food first.</p>
-          <Link href="/snap" className={btnPrimary}>📷 Take photo</Link>
+          <p className="text-xs text-zinc-500">Then tick what you want to use up and get a recipe.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/snap" className={btnPrimary}>📷 Take photo</Link>
+            <Link href="/add" className={btnSoft}>✏️ Add by name</Link>
+          </div>
         </div>
       </main>
     );

@@ -78,6 +78,12 @@ export function labelTypeText(item: Item): string | null {
   return item.labelType === "use_by" ? "Use by" : item.labelType === "best_by" ? "Best before" : item.labelType === "expiry" ? "Expires" : null;
 }
 
+/** "2026-12-23" → "23 Dec" */
+export function formatDay(iso: string | null): string {
+  if (!iso) return "no date";
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
 // ---------- Pictures (6.2) ----------
 
 const EMOJI: Record<Category, string> = {

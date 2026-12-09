@@ -652,6 +652,8 @@ Two modes:
 
 **Built:** Home (3 savings cards, search box, 3 groups with ✓ Used / 🗑, Undo, item sheet, "Still have this?"), Snap + Review (tips, "Bought" choice, check cards, 📷 Scan date, Confirm all), Add by name, Cook (tick food, style, diet, Get recipes → opens its own recipe page), Me (Diet chips, demo kitchen, clear all) and the bottom bar with the **+** button. Food is saved in the browser (`src/lib/storage.ts`). The logic is in `src/lib/kitchen.ts` (13 tests). Checked on 9 Dec with a scripted phone-size browser: empty Home, demo kitchen, Used → Undo, item sheet, Cook with a real recipe call, Add by name, "Do I have…?" with a real answer, and a real photo scan → Review → Confirm → Home. No browser errors.
 
+**Review (9 Dec, second look):** one line per food (dot, emoji, name, amount · date); tap a line to fix name, amount, storage or date, or scan the label date; a hint at the top says "Check the names"; 10 foods now take about 1.4 screens instead of 4. The Confirm button sits on a solid bar so it no longer covers the last food. Home, Cook, Me and Add show grey placeholder shapes while loading, and the Cook empty screen has Take photo and Add by name buttons.
+
 **Changes after your first look (9 Dec):** the "Used up" ring is bigger and matches the other two cards (the "used · thrown" line moved into the all-time sheet); the AI shop check was replaced by a live search box; the "Any leftovers?" pop-up was removed; recipes open on their own page. **Not as drawn yet:** the recipe page shows the AI's answer as one text card, not separate recipe cards.
 
 Build first with **browser storage** (no database yet) so the full flow works fast. Swap to Supabase in Phase 7.

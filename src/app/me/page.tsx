@@ -1,6 +1,7 @@
 "use client";
 // Me: diet choices, demo kitchen, about (BUILD_PLAN Phase 6).
 import { useState } from "react";
+import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnSoft, card } from "../../components/Sheet.tsx";
 import { singaporeToday } from "../../lib/expiry.ts";
 import { demoKitchen } from "../../lib/kitchen.ts";
@@ -12,7 +13,7 @@ export default function Me() {
   const { diet, items, ready } = useKitchen();
   const [confirmClear, setConfirmClear] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  if (!ready) return null;
+  if (!ready) return <Skeleton rows={3} />;
 
   return (
     <main className="flex flex-col gap-4">

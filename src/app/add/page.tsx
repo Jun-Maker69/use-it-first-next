@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AddForm } from "../../components/AddForm.tsx";
+import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
 import { findDuplicate, singaporeToday } from "../../lib/expiry.ts";
+import { formatDay } from "../../lib/kitchen.ts";
 import { setItems, useKitchen } from "../../lib/storage.ts";
 import type { Item } from "../../lib/types.ts";
 
@@ -13,7 +15,7 @@ export default function AddByName() {
   const router = useRouter();
   const { items, ready } = useKitchen();
   const [pending, setPending] = useState<{ item: Item; old: Item } | null>(null);
-  if (!ready) return null;
+  if (!ready) return <Skeleton rows={3} />;
 
   const save = (item: Item, removeId?: string) => {
     setItems((all) => [...all.filter((i) => i.id !== removeId), item]);
@@ -29,7 +31,7 @@ export default function AddByName() {
 
       {pending ? (
         <div className={`${card} flex flex-col gap-3`}>
-          <p className="font-semibold">You already have {pending.old.name}{pending.old.expires ? ` (until ${pending.old.expires})` : ""}.</p>
+          <p className="font-semibold">You already have {pending.old.name}{pending.old.expires ? ` (until ${formatDay(pending.old.expires)})` : ""}.</p>
           <button className={btnPrimary} onClick={() => save(pending.item)}>Keep both</button>
           <button className={btnSoft} onClick={() => save(pending.item, pending.old.id)}>Replace old</button>
         </div>
