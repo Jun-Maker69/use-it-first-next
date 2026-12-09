@@ -1022,7 +1022,11 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 ---
 
-## Phase 10 – Deploy (👤 + 🤖 30 min)
+## Phase 10 – Deploy (👤 + 🤖 30 min) ✅ Done 9 Dec
+
+**Live link:** https://use-it-first-next.vercel.app (Vercel Hobby, from `main` on GitHub). **Checked 9 Dec on the live link,** phone and laptop sizes: demo kitchen, Finished + Undo, 3 recipe cards, a real photo scan → Review → Confirm, food still there after a reload, no page errors; the chat route with no sign-in answers HTTP 401.
+
+**Lesson from the deploy:** Vercel Hobby only builds commits whose author is the Vercel account owner. The first deploy worked because you started it in Vercel; later pushes were "Blocked" because the commits carried the Mac's git email (`leowlimited@gmail.com`, linked to a different GitHub account). Fix: commit with the account's own private GitHub email, `366356050+Jun-Maker69@users.noreply.github.com`. If a deploy shows "Blocked" again, check the commit's author email. Do not upgrade to Pro for this.
 
 **Screens on a laptop (9 Dec, before the live test):** below 768 px wide the app is exactly the phone layout. From 768 px up, the menu moves to a top bar (name, Home / Cook / Me, "＋ Add food"), the page is wider, Home shows the savings cards and search on the left with the food list on the right, other screens sit in a centred column, and pop-ups appear in the middle. Checked at 390, 820 and 1280 px: no sideways scrolling on any screen.
 
