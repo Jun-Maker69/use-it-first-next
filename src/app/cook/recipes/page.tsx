@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { btnSoft, card } from "../../../components/Sheet.tsx";
 import { COOK_REQUEST_KEY, type CookRequest as Request } from "../../../lib/cook-request.ts";
+import { authHeader } from "../../../lib/supabase.ts";
 import { useKitchen } from "../../../lib/storage.ts";
 
 type Result = { ok: boolean; text: string };
@@ -18,7 +19,7 @@ function readRequest(): Request | null {
 }
 
 export default function Recipes() {
-  const { items, diet, ready } = useKitchen();
+  const { items, diet, ready, mode } = useKitchen();
   const [result, setResult] = useState<Result | null>(null);
   const started = useRef(false);
   const req = useMemo(() => (ready ? readRequest() : undefined), [ready]); // undefined = not read yet
@@ -27,11 +28,16 @@ export default function Recipes() {
   async function fetchRecipes(r: Request): Promise<Result> {
     try {
       const chosen = items.filter((i) => i.status === "in_kitchen" && r.ids.includes(i.id));
-      const body = {
-        mode: "recipe", style: r.style, diet, question: "Dinner idea?",
-        items: chosen.slice(0, 200).map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })),
-      };
-      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      // With a database the server loads the foods itself (it only needs the ids). Otherwise we send the foods.
+      const body = mode === "cloud"
+        ? { mode: "recipe", style: r.style, question: "Dinner idea?", itemIds: chosen.map((i) => i.id).slice(0, 200) }
+        : {
+            mode: "recipe", style: r.style, diet, question: "Dinner idea?",
+            items: chosen.slice(0, 200).map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })),
+          };
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: { "content-type": "application/json", ...(await authHeader()) }, body: JSON.stringify(body),
+      });
       const data = await res.json();
       return res.ok ? { ok: true, text: String(data.answer).replace(/\*\*/g, "") } : { ok: false, text: data.error ?? "Couldn't get recipes, try again." };
     } catch {

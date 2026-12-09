@@ -103,7 +103,8 @@ export type AiDateResult = z.infer<typeof aiDateResult>;
 
 // ---------- /api/chat (request body) ----------
 
-// Until Phase 7, the browser sends its items. Phase 7 swaps this for items loaded from the database.
+// With a database (Phase 7) the browser sends only item ids (itemIds) and the server loads the foods itself.
+// Without one (local mode), the browser sends the items (items); only these 4 checked fields ever reach Gemini.
 export const chatItem = z.object({
   name: z.string().trim().min(1).max(60),
   storage: z.enum(STORAGES),
@@ -115,6 +116,7 @@ export const chatBody = z.object({
   question: z.string().trim().min(1).max(300),
   style: z.enum(STYLES).optional(),
   diet: z.array(z.enum(DIETS)).max(DIETS.length).default([]),
-  items: z.array(chatItem).max(200),
+  items: z.array(chatItem).max(200).default([]),
+  itemIds: z.array(z.uuid()).max(200).optional(),
 });
 export type ChatBody = z.infer<typeof chatBody>;

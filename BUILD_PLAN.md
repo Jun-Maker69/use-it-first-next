@@ -793,7 +793,9 @@ Same rules as [2.4](#24-test-findings--final-prompts-from-testing-on-8-dec):
 
 ---
 
-## Phase 7 – Database + login (👤 + 🤖 2 hr)
+## Phase 7 – Database + login (👤 + 🤖 2 hr) 🟡 Code built 9 Dec, waiting for your 2 Supabase steps
+
+**Built:** `supabase/schema.sql` (safe to run more than once), `src/lib/storage.ts` (food saved in the database, or in the browser if there is no database), `src/lib/db.ts` (row mapping, tested), `src/lib/supabase.ts` (anonymous sign-in), `src/lib/server-supabase.ts`, `/api/chat` loads the signed-in user's foods and diet from the database, and `scripts/test-db.mjs` (checks the setup and privacy). If the database can't be reached the app still works from the browser and shows "Saved on this phone only". Food saved in the browser before is moved into the account the first time. **Waiting for:** 7.1a and 7.2a below, then `node --env-file=.env.local scripts/test-db.mjs` must print all ✅.
 
 ### 7.1 Login – no sign-up needed
 
@@ -808,7 +810,10 @@ Use **Supabase Anonymous Sign-ins**: each phone gets its own private account aut
 ### 7.2 Tables (`supabase/schema.sql`)
 
 ```sql
-create table items (
+-- Use It First: database tables + privacy rules. Safe to run more than once.
+-- Supabase dashboard → SQL Editor → paste this whole file → Run.
+
+create table if not exists items (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users on delete cascade,
   name          text not null check (char_length(name) between 1 and 60),
@@ -833,14 +838,14 @@ create table items (
   updated_at    timestamptz not null default now()
 );
 
-create table ai_usage (
+create table if not exists ai_usage (
   user_id  uuid not null default auth.uid() references auth.users on delete cascade,
   kind     text not null check (kind in ('scan','chat','scan_date')),
   used_at  timestamptz not null default now()
 );
 
 -- Shelf life for foods not in shelf-life.json, learned from AI typical_days (see 4.2)
-create table shelf_life_learned (
+create table if not exists shelf_life_learned (
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
   name       text not null check (char_length(name) between 1 and 60),
   fridge     integer check (fridge between 0 and 3650),
@@ -851,7 +856,7 @@ create table shelf_life_learned (
 );
 
 -- Diet choices (fixed list only, no free text; see 4.4 #10)
-create table user_settings (
+create table if not exists user_settings (
   user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
   diet       text[] not null default '{}'
              check (diet <@ array['halal','vegetarian','no_pork','no_beef','no_shellfish','no_nuts','no_dairy']),
@@ -864,17 +869,33 @@ alter table items              enable row level security;
 alter table ai_usage           enable row level security;
 alter table shelf_life_learned enable row level security;
 
+drop policy if exists "own items" on items;
 create policy "own items" on items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "own usage" on ai_usage;
 create policy "own usage" on ai_usage
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "own settings" on user_settings;
 create policy "own settings" on user_settings
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "own learned" on shelf_life_learned;
 create policy "own learned" on shelf_life_learned
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Keep updated_at fresh on every change
+create or replace function set_updated_at() returns trigger as $$
+begin new.updated_at = now(); return new; end;
+$$ language plpgsql;
+
+drop trigger if exists items_updated_at on items;
+create trigger items_updated_at before update on items
+  for each row execute function set_updated_at();
+
+create index if not exists items_user_status on items (user_id, status);
+create index if not exists ai_usage_user_time on ai_usage (user_id, used_at);
 ```
 
 > Learned shelf life is kept per user, so one user's AI guesses can't change another user's dates.
@@ -882,8 +903,8 @@ create policy "own learned" on shelf_life_learned
 | Step | Who | Do this |
 |---|---|---|
 | 7.2a | 👤 | Supabase → **SQL Editor** → paste `schema.sql` → **Run** |
-| 7.2b | 🤖 | Switch the app from browser storage to Supabase, and make `/api/chat` load the items from the database instead of taking them from the browser |
-| 7.2c | 🤖 | Test: two different browsers can't see each other's items |
+| 7.2b | 🤖 ✅ | Switch the app from browser storage to Supabase, and make `/api/chat` load the items from the database instead of taking them from the browser |
+| 7.2c | 🤖 | Test: two different phones can't see each other's items: `node --env-file=.env.local scripts/test-db.mjs` |
 
 > 📷 **Photos are not stored.** They're sent to Gemini and thrown away. Less privacy risk, less storage.
 

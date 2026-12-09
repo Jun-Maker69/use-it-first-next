@@ -10,7 +10,7 @@ import { shelfLifeData } from "../../lib/shelf-life.ts";
 import { clearAll, setDiet, setItems, useKitchen } from "../../lib/storage.ts";
 
 export default function Me() {
-  const { diet, items, ready } = useKitchen();
+  const { diet, items, ready, mode } = useKitchen();
   const [confirmClear, setConfirmClear] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   if (!ready) return <Skeleton rows={3} />;
@@ -60,7 +60,7 @@ export default function Me() {
 
       <section className="px-1 text-xs text-zinc-500">
         <p><b>Use It First</b> helps you use your food before it goes off. Dates are estimates unless they come from a label. If food smells or looks off, throw it away.</p>
-        <p className="mt-1">Your food list is saved on this phone only.</p>
+        <p className="mt-1">{mode === "cloud" ? "Your food list is saved in a private account for this phone. No sign-up needed." : "Your food list is saved on this phone only."}</p>
       </section>
     </main>
   );

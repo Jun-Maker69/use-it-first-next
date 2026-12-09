@@ -1,0 +1,86 @@
+-- Use It First: database tables + privacy rules. Safe to run more than once.
+-- Supabase dashboard → SQL Editor → paste this whole file → Run.
+
+create table if not exists items (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users on delete cascade,
+  name          text not null check (char_length(name) between 1 and 60),
+  qty           text check (char_length(qty) <= 30),
+  category      text not null default 'other' check (category in ('vegetable','fruit','meat','seafood','dairy','egg','grain','bread','sauce','snack','drink','cooked','other')),
+  bought        date not null default current_date,
+  storage       text not null check (storage in ('fridge','freezer','pantry')),
+  expires       date,
+  expiry_source text not null check (expiry_source in ('label','estimated','user')),
+  status        text not null default 'in_kitchen' check (status in ('in_kitchen','used','thrown')),
+  opened        date,
+  resolved_on   date,
+  condition       text check (condition in ('fresh','ripe','overripe','wilting','spoiled','unknown')),
+  condition_signs text check (char_length(condition_signs) <= 100),
+  printed_text    text check (char_length(printed_text) <= 40),
+  label_type      text check (label_type in ('use_by','best_by','expiry','unknown')),
+  alt_date        date,
+  needs_check     text check (needs_check in ('date_unclear','low_confidence','spoiled','no_date','duplicate')),
+  est_price_sgd numeric(6,2),
+  est_weight_g  integer,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create table if not exists ai_usage (
+  user_id  uuid not null default auth.uid() references auth.users on delete cascade,
+  kind     text not null check (kind in ('scan','chat','scan_date')),
+  used_at  timestamptz not null default now()
+);
+
+-- Shelf life for foods not in shelf-life.json, learned from AI typical_days (see 4.2)
+create table if not exists shelf_life_learned (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  name       text not null check (char_length(name) between 1 and 60),
+  fridge     integer check (fridge between 0 and 3650),
+  freezer    integer check (freezer between 0 and 3650),
+  pantry     integer check (pantry between 0 and 3650),
+  created_at timestamptz not null default now(),
+  primary key (user_id, name)
+);
+
+-- Diet choices (fixed list only, no free text; see 4.4 #10)
+create table if not exists user_settings (
+  user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
+  diet       text[] not null default '{}'
+             check (diet <@ array['halal','vegetarian','no_pork','no_beef','no_shellfish','no_nuts','no_dairy']),
+  updated_at timestamptz not null default now()
+);
+
+-- Row Level Security: each user sees only their own rows
+alter table user_settings      enable row level security;
+alter table items              enable row level security;
+alter table ai_usage           enable row level security;
+alter table shelf_life_learned enable row level security;
+
+drop policy if exists "own items" on items;
+create policy "own items" on items
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own usage" on ai_usage;
+create policy "own usage" on ai_usage
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own settings" on user_settings;
+create policy "own settings" on user_settings
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own learned" on shelf_life_learned;
+create policy "own learned" on shelf_life_learned
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Keep updated_at fresh on every change
+create or replace function set_updated_at() returns trigger as $$
+begin new.updated_at = now(); return new; end;
+$$ language plpgsql;
+
+drop trigger if exists items_updated_at on items;
+create trigger items_updated_at before update on items
+  for each row execute function set_updated_at();
+
+create index if not exists items_user_status on items (user_id, status);
+create index if not exists ai_usage_user_time on ai_usage (user_id, used_at);

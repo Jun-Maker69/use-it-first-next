@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { BottomBar } from "../components/BottomBar.tsx";
+import { SyncBanner } from "../components/SyncBanner.tsx";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <div className="mx-auto min-h-dvh max-w-md px-3 pb-32 pt-4">{children}</div>
+        <div className="mx-auto min-h-dvh max-w-md px-3 pb-32 pt-4"><SyncBanner />{children}</div>
         <BottomBar />
       </body>
     </html>
