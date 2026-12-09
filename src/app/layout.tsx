@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Use It First",
-  description: "Track when your food goes off and use it first.",
+  title: "MakanFirst",
+  description: "Track when your food goes off and use it first. MakanFirst helps Singapore homes waste less food.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

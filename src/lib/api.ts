@@ -34,6 +34,11 @@ export function aiErrorResponse(err: unknown): Response {
   if (err instanceof AiError) {
     console.error("[ai]", err.kind, err.message);
     if (err.kind === "busy") return jsonError("Busy right now, try again in a minute.", 503);
+    if (err.kind === "limit") {
+      return err.daily
+        ? jsonError("Today's free AI limit is used up. It resets in the afternoon (Singapore time).", 429)
+        : jsonError("Too many asks at once. Try again in a minute.", 429);
+    }
     if (err.kind === "config") return jsonError("The app isn't set up yet.", 500);
   } else {
     console.error("[ai] unexpected", err instanceof Error ? err.name : "error");

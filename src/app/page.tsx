@@ -54,7 +54,7 @@ export default function Home() {
   return (
     <main className="flex flex-col gap-3 md:grid md:grid-cols-[340px_1fr] md:items-start md:gap-6">
       <div className="flex flex-col gap-3 md:sticky md:top-24">
-      <h1 className="text-xl font-bold md:hidden">Use It First</h1>
+      <h1 className="text-xl font-bold md:hidden">MakanFirst</h1>
       <SavingsCards stats={stats} onOpen={() => setShowTotals(true)} />
 
       {total > 0 && (

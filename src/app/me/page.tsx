@@ -1,6 +1,7 @@
 "use client";
 // Me: diet choices, demo kitchen, about (BUILD_PLAN Phase 6).
 import { useState } from "react";
+import { ReminderSettings } from "../../components/ReminderSettings.tsx";
 import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnSoft, card } from "../../components/Sheet.tsx";
 import { singaporeToday } from "../../lib/expiry.ts";
@@ -24,7 +25,7 @@ export default function Me() {
       <section className={`${card} flex flex-col gap-2`}>
         <h2 className="font-semibold">Look</h2>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
-          {([["system", "📱 Follow my phone"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]] as Array<[ThemePref, string]>).map(([id, label]) => (
+          {([["system", "📱 Follow device"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]] as Array<[ThemePref, string]>).map(([id, label]) => (
             <button key={id} role="radio" aria-checked={theme === id} onClick={() => setThemePref(id)}
               className={`rounded-xl border px-2 py-3 text-xs font-semibold ${theme === id ? "border-emerald-600 bg-emerald-600 text-white" : "border-zinc-300 dark:border-zinc-700"}`}>
               {label}
@@ -48,6 +49,8 @@ export default function Me() {
           })}
         </div>
       </section>
+
+      <ReminderSettings />
 
       <section className={`${card} flex flex-col gap-2`}>
         <h2 className="font-semibold">Demo kitchen</h2>
@@ -73,7 +76,7 @@ export default function Me() {
       </section>
 
       <section className="px-1 text-xs text-zinc-500">
-        <p><b>Use It First</b> helps you use your food before it goes off. Dates are estimates unless they come from a label. If food smells or looks off, throw it away.</p>
+        <p><b>MakanFirst</b> helps you use your food before it goes off. Dates are estimates unless they come from a label. If food smells or looks off, throw it away.</p>
         <p className="mt-1">{mode === "cloud" ? "Your food list is saved in a private account for this phone. No sign-up needed." : "Your food list is saved on this phone only."}</p>
       </section>
     </main>

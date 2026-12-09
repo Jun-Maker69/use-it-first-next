@@ -1,7 +1,7 @@
-# Use It First: test evidence
+# MakanFirst: test evidence
 
 Everything here was measured on 9 December 2026. Live app: https://use-it-first-next.vercel.app
-Items marked **TODO (you)** need real people or real phones and are not done yet.
+Items marked **TODO (you)** are optional and not done. On 9 Dec the photo accuracy count and the user test were dropped by the owner, because the app is easy to use.
 
 ## 1. AI reads the food in a photo (Phase 2 and 5)
 
@@ -10,8 +10,8 @@ Items marked **TODO (you)** need real people or real phones and are not done yet
 | Phase 2, AI Studio: fruit, vegetable, bread, eggs, milk photos | 20 of 20 food types named correctly, 0 made-up dates |
 | Phase 2: close-up of two date labels | 2 of 2 read correctly; an unclear `01/02/2025` is caught and the app asks which date |
 | Phase 5, through the real app: one fruit photo (9 foods) | About 7 of 9 food types right (pomegranate named as an apple, raspberries missed in one run). The Review screen lets the user fix names |
-| **TODO (you)** | 5 table photos with 8 to 10 foods each, through the live app. Record "__ of __ foods correct (__%)". Goal: 85% or better |
-| **TODO (you)** | 5 packaged foods with a visible date, using "Scan the date on the label". Record "__ of 5 read correctly, 0 made up" |
+| Dropped 9 Dec | The 5-photo accuracy count was dropped by the owner. Do not quote an accuracy percentage. The one measured number is the early test above (about 7 of 9) |
+| Optional, not run | 5 packaged foods with a visible date, using "Scan the date on the label". Record "__ of 5 read correctly, 0 made up" |
 
 ## 2. Safety of the AI answers (Phase 9)
 
@@ -60,12 +60,13 @@ Finished and Undo, Toss, Opened pack, move to freezer (date pushed out) and back
 | Old recipes showed after changing ticks or diet (the app keeps left screens alive) | Every Get recipes tap is a fresh request; pending saves finish first |
 | "✓ Used" looked like a status | Now outlined "Finished" and "Toss" buttons with a short explanation |
 | Vercel blocked deploys (commit email did not match the account) | Commits use the GitHub account's own email |
-| The AI model sometimes answers "busy" on the free plan | The app retries once, then tries a backup model (`gemini-3.1-flash-lite`) |
+| The AI model sometimes answers "busy" (503) or "limit reached" (429) on the free plan | Busy: retry once, then a backup model (`gemini-3.1-flash-lite`). Limit: straight to the backup model with no retry, and the message says when the daily limit is used up. The backup model has not been through the safety test yet |
 
-## 8. Still to do (you)
+## 8. What is left
 
-| Test | How | Result to record |
-|---|---|---|
-| Phone check | iPhone Safari and an Android Chrome, full flow on the live link | Works / what broke |
-| User test | 3 to 5 people do snap, review, Home, recipes with no help | Time taken, where they got stuck, one quote each |
-| Real accuracy count | Section 1 TODO rows above | __% |
+| Test | Result |
+|---|---|
+| Phone check: iPhone and Android on the live link | Works on both (tried by the owner, 9 Dec) |
+| User test with 3 to 5 people | Dropped 9 Dec (the app is easy to use) |
+| Real accuracy count on 5 table photos | Dropped 9 Dec |
+| 5 packaged-food date reads | Optional, not run |
