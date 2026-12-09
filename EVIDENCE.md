@@ -60,7 +60,7 @@ Finished and Undo, Toss, Opened pack, move to freezer (date pushed out) and back
 | Old recipes showed after changing ticks or diet (the app keeps left screens alive) | Every Get recipes tap is a fresh request; pending saves finish first |
 | "✓ Used" looked like a status | Now outlined "Finished" and "Toss" buttons with a short explanation |
 | Vercel blocked deploys (commit email did not match the account) | Commits use the GitHub account's own email |
-| The AI model sometimes answers "busy" on the free plan | The app retries once, then tries a backup model (`gemini-3.1-flash-lite`) |
+| The AI model sometimes answers "busy" (503) or "limit reached" (429) on the free plan | Busy: retry once, then a backup model (`gemini-3.1-flash-lite`). Limit: straight to the backup model with no retry, and the message says when the daily limit is used up. The backup model has not been through the safety test yet |
 
 ## 8. What is left
 

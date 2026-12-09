@@ -536,7 +536,7 @@ The app shows a small tag on each item: **From label** / **Estimated** / **Set b
 | 13 | Tapped by mistake | "Toss" instead of "Finished" | **Undo** message for 5 seconds. The item goes back to `in_kitchen` and savings are recalculated |
 | 14 | Long-life items | Rice good for a year fills the list | Home groups food into **Use today**, **This week** and **Later** (8+ days away). **Later** is folded, so long-life food stays out of the way |
 
-Small errors (handled in Phase 5, 9 and 12): photo with no food → "No food found, try again"; AI busy or free quota used up → friendly message; no internet → friendly message.
+Small errors (handled in Phase 5, 9 and 12): photo with no food → "No food found, try again"; AI busy → "Busy right now"; free daily limit used up → "Today's free AI limit is used up. It resets in the afternoon (Singapore time)"; no internet → friendly message.
 
 How "same item" is spotted: same name (ignoring capitals and plurals, e.g. "egg" = "eggs") and status `in_kitchen`.
 
@@ -711,7 +711,7 @@ ME       Diet chips · Load demo kitchen · About
 | Snap | Camera not allowed | "Upload a photo instead" |
 | Snap | Photo too big or not a photo | "That photo is too big" / "Use a JPG, PNG or WebP photo" |
 | Snap | No food in the photo | "No food found, try again" |
-| Snap | AI busy or no internet | "Busy right now, try again in a minute" |
+| Snap | AI busy, free limit reached, or no internet | "Busy right now, try again in a minute" / "Today's free AI limit is used up. It resets in the afternoon (Singapore time)" / "No internet" |
 | Review | Wrong or missed item | Tap to fix, or "+ Add item" |
 | Review | Date unclear | Card with 2 date buttons |
 | Review | Same food already in the kitchen | Card: Keep both / Replace old |
@@ -722,7 +722,7 @@ ME       Diet chips · Load demo kitchen · About
 | Cook | Diet blocks every recipe | "No recipe fits. Try another style." |
 | Home savings cards | No data yet | "Use up your first food to see what you save" |
 
-**Reminders:** the app reminds the user when it is open (colours and the USE FIRST group at the top of Home). It does **not** send phone notifications in the MVP. See "Later".
+**Reminders:** the app reminds the user when it is open (colours and the USE FIRST group at the top of Home). It can also send one **daily reminder** to phones that turn it on (Me tab; see 12.1).
 
 ### 6.1 Review screen – list + check cards
 
@@ -1076,7 +1076,8 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 | API key stolen | Key only on the server; restricted to Gemini API; never `NEXT_PUBLIC_` |
 | Off-topic use / "ignore your rules" | System instruction above; tested with 10 sneaky prompts |
 | Hidden instructions in item names | Items loaded from DB by the server; names ≤ 60 chars; marked as data |
-| AI busy or free quota used up | Friendly message: "Busy right now, try again in a minute" (no crash, no blank screen) |
+| AI busy (HTTP 503) | "Busy right now, try again in a minute". The app retries once, then tries a backup model (no crash, no blank screen) |
+| Free AI limit reached (HTTP 429) | No retry (it would waste free requests): straight to the backup model, which has its own count. If every model is at its limit: "Today's free AI limit is used up. It resets in the afternoon (Singapore time)" (Google resets at midnight Pacific time, about 3 to 4 pm in Singapore), or "Too many asks at once. Try again in a minute." for the per-minute limit |
 | Spam burning free quota | Per user: max **10 photo scans, 30 label scans and 30 chats per hour**, counted in `ai_usage` by `consume_ai_quota`. Sign-in required |
 | Huge messages | Question ≤ 300 chars; `maxOutputTokens` ≈ 600 for chat (250-word recipes ≈ 350 tokens), ≈ 4000 for scans (5.1) |
 | Huge photos | Shrunk on phone; server rejects > 4 MB or non-image files |
@@ -1113,7 +1114,7 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 **Done by Kiro, results in [`EVIDENCE.md`](EVIDENCE.md):** safety 23 of 23, limits 14 of 14, privacy between users, savings maths, 21 scripted behaviour checks, 59 unit tests, security scan (no keys in git history or in the live website), and a live-link smoke test. **Phone check:** you tried the live app on iPhone and Android and it works (9 Dec). **Dropped by you on 9 Dec:** the photo accuracy count (5 table photos) and the 3 to 5 person user test, because the app is easy to use. So do not quote an accuracy percentage in the pitch; the only number is the early test, about 7 of 9 foods on one photo, and the Review screen lets people fix names. **Optional, not run:** the 5 date-label reads.
 
-**Found and fixed during this pass:** the free Gemini plan sometimes answers "busy" (HTTP 503). The app now retries once and then tries a backup model (`gemini-3.1-flash-lite`, set with `GEMINI_FALLBACK_MODEL`; `gemini-2.5-*` is no longer offered to this key).
+**Found and fixed during this pass:** the free Gemini plan sometimes answers "busy" (HTTP 503) or "limit reached" (HTTP 429). A busy answer is retried once, then a backup model (`gemini-3.1-flash-lite`, set with `GEMINI_FALLBACK_MODEL`; `gemini-2.5-*` is no longer offered to this key) is tried. A limit answer is not retried; it goes straight to the backup model, and the message says whether the daily limit is used up. The backup model has **not** been through the 23 safety checks yet (run `scripts/test-safety.mjs` with `GEMINI_MODEL=gemini-3.1-flash-lite` in daytime). The backup model is on the same free plan: no billing is set up, so it cannot cost money.
 
 | Test | How | Result to record |
 |---|---|---|
@@ -1134,13 +1135,37 @@ Save everything in `EVIDENCE.md`.
 
 ## Phase 12 – Polish + demo prep (🤖 + 👤 1–2 hr)
 
-- [ ] 🤖 "Load demo kitchen" fills realistic sample items
-- [ ] 🤖 Friendly error screens (no internet, AI busy, photo too dark)
-- [ ] 🤖 Loading animation while scanning ("Reading your groceries…")
-- [ ] 🤖 App icon + name so it can be added to the phone home screen
+- [x] 🤖 "Load demo kitchen" fills realistic sample items
+- [x] 🤖 Friendly error screens (no internet, AI busy, free limit reached, photo with no food)
+- [x] 🤖 Loading animation while scanning ("Reading your groceries…")
+- [x] 🤖 App icon + name so it can be added to the phone home screen (MakanFirst bowl-and-leaf icon, `manifest.ts`)
+- [x] 🤖 **Daily reminder** (built 9 Dec, waiting for your setup steps below)
 - [ ] 🤖 README: what it is, how to run, how to deploy
 - [ ] 👤 Record a 60-second backup demo video
 - [ ] 👤 Prepare real groceries for the live demo
+
+### 12.1 Daily reminder (web push, no native app needed)
+
+**What the user sees:** Me tab → **Daily reminder** → "Turn on daily reminders". Once a day (about 8 am Singapore time) each phone that turned it on gets one message such as "2 foods to use first: milk, spinach", if something is expired or expires today or tomorrow (expired 7+ days ago is left out). No message on days when nothing is due. "Send a test" and "Turn off" are in the same box. Tapping the message opens the app.
+
+**Phones:** Android (Chrome) works after the person allows notifications. iPhone needs the app added to the Home Screen first (Share → Add to Home Screen), then opened from there; the box shows these steps on iPhone Safari. The box is hidden until the reminder key is set up.
+
+**How it works:** the browser saves a push address (`push_subscriptions` table, private per user, https only). Vercel Cron (`vercel.json`, once a day at 00:00 UTC = 8 am Singapore; the free plan allows one run a day, at some point inside that hour) opens `/api/cron/reminders`. That route only answers the right `CRON_SECRET`. It calls the database function `get_due_reminders`, which also needs the same secret (kept in the `app_secrets` table that no user can read), so no all-powerful database key is needed. Messages are sent with the `web-push` package, signed with the VAPID keys. A phone that has gone away is removed (`forget_push_endpoint`).
+
+**Your steps (secrets never go in chat):**
+
+| # | Step |
+|---|---|
+| 1 | Terminal: `cd /Users/leowjunhao/.kiro/crew/workspace/use-it-first-next` then `npx web-push generate-vapid-keys`. It prints a Public Key and a Private Key. |
+| 2 | Terminal: `openssl rand -hex 24`. It prints a long secret. This is your `CRON_SECRET`. |
+| 3 | Supabase → SQL Editor: paste the whole new `supabase/schema.sql` → Run. Then run this one line with your secret in place of `PASTE_SECRET`: `insert into app_secrets (name, value) values ('cron', 'PASTE_SECRET') on conflict (name) do update set value = excluded.value;` |
+| 4 | Vercel → your project → Settings → Environment Variables. Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (the Public Key), `VAPID_PRIVATE_KEY` (the Private Key) and `CRON_SECRET` (the secret from step 2). Optional: `VAPID_SUBJECT` = the live address. |
+| 5 | Merge the pull request, wait for the deploy (or Redeploy: the public key is baked in at build time). |
+| 6 | Check: in Terminal add the same three values to `.env.local`, then run `node --env-file=.env.local scripts/test-reminders.mjs`. Every line should start with ✅. |
+| 7 | On your phone: open the live app (iPhone: from the Home Screen), Me → Turn on daily reminders → Send a test. |
+
+**Tested without a phone (9 Dec):** unit tests for the message, the secret check, the address check and the key conversion; the VAPID signing and message encryption (offline); the Me box in a phone-size browser (shows the button; shows the Add to Home Screen steps for an iPhone browser; hidden with no key); `sw.js`, the manifest and the icons are served; the daily-job page refuses a visit with no secret. **Not tested yet:** a real message reaching a real phone (needs your steps above), and the database function (needs step 3, then step 6).
+
 
 ---
 
@@ -1190,6 +1215,6 @@ Save everything in `EVIDENCE.md`.
 - Share extra food with neighbours / community fridges (Community theme)
 - Family account shared across phones
 - Voice input for older users
-- **Phone reminders** ("2 foods to use today") as a notification or email. The MVP only reminds inside the app. Phone notifications on the web need the app added to the home screen, so they are planned after the hackathon
+- **Reminders, next steps:** let each person pick the reminder time (the free Vercel plan runs the job once a day, so the time is fixed at about 8 am for now); an email reminder for people who do not want notifications
 - Weekly "you saved $X" summary
 - Supermarket receipt scan
