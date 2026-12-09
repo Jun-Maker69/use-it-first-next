@@ -128,20 +128,23 @@ create table if not exists app_secrets (
 alter table app_secrets enable row level security;
 revoke all on app_secrets from anon, authenticated;
 
--- The daily job asks: who has food to use first? It must pass the shared secret. Returns at most 3 food names per phone.
-create or replace function get_due_reminders(p_secret text, p_today date)
-returns table (endpoint text, p256dh text, auth text, due_count integer, names text[])
+-- The daily job asks: who has food to use first? It must pass the shared secret.
+-- Returns, per phone, how many foods are due and the first 3 names with their days left (negative = already expired).
+drop function if exists get_due_reminders(text, date);
+create function get_due_reminders(p_secret text, p_today date)
+returns table (endpoint text, p256dh text, auth text, due_count integer, names text[], days integer[])
 language plpgsql security definer set search_path = public as $$
 begin
   if p_secret is null or p_secret is distinct from (select value from app_secrets where name = 'cron') then
     raise exception 'not allowed';
   end if;
   return query
-    select s.endpoint, s.p256dh, s.auth, d.due_count, d.names
+    select s.endpoint, s.p256dh, s.auth, d.due_count, d.names, d.days
     from push_subscriptions s
     join lateral (
       select count(*)::integer as due_count,
-             (array_agg(i.name order by i.expires, i.name))[1:3] as names
+             (array_agg(i.name order by i.expires, i.name))[1:3] as names,
+             (array_agg((i.expires - p_today) order by i.expires, i.name))[1:3] as days
       from items i
       where i.user_id = s.user_id and i.status = 'in_kitchen' and i.expires is not null
         and i.expires <= p_today + 1 and i.expires >= p_today - 6

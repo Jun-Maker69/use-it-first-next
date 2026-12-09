@@ -3,12 +3,29 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cronAuthorized, reminderPayload, urlBase64ToBytes, validSubscription } from "./reminders.ts";
 
-test("message: counts, names, and 'and N more'", () => {
-  assert.equal(reminderPayload(1, ["milk"]).body, "1 food to use first: milk");
-  assert.equal(reminderPayload(2, ["milk", "spinach"]).body, "2 foods to use first: milk, spinach");
-  assert.equal(reminderPayload(5, ["milk", "spinach", "tofu"]).body, "5 foods to use first: milk, spinach, tofu and 2 more");
-  assert.equal(reminderPayload(3, null).body, "3 foods to use first");
-  assert.deepEqual([reminderPayload(1, ["x"]).title, reminderPayload(1, ["x"]).url], ["MakanFirst", "/"]);
+test("message: plain sentences with the days left", () => {
+  const body = (count: number, names: string[], days: number[]) => reminderPayload(count, names, days).body;
+  assert.equal(body(1, ["milk"], [0]), "Your milk expires today.");
+  assert.equal(body(1, ["milk"], [1]), "Your milk expires tomorrow.");
+  assert.equal(body(1, ["milk"], [-1]), "Your milk expired yesterday.");
+  assert.equal(body(1, ["milk"], [-3]), "Your milk expired 3 days ago.");
+  assert.equal(body(2, ["milk", "spinach"], [1, 1]), "Your milk and spinach expire tomorrow.");
+  assert.equal(body(3, ["milk", "spinach", "tofu"], [0, 0, 0]), "Your milk, spinach and tofu expire today.");
+  assert.equal(body(2, ["milk", "spinach"], [-1, 0]), "Your milk expired yesterday, and your spinach expires today.");
+  assert.equal(body(3, ["milk", "spinach", "tofu"], [-1, 0, 1]), "Your milk expired yesterday, your spinach expires today, and your tofu expires tomorrow.");
+  assert.equal(body(5, ["milk", "spinach", "tofu"], [0, 0, 1]), "Your milk and spinach expire today, and your tofu expires tomorrow. Plus 2 more.");
+});
+
+test("message: titles, and a safe fallback when the days are missing", () => {
+  assert.equal(reminderPayload(1, ["milk"], [0]).title, "Food about to expire");
+  assert.equal(reminderPayload(2, ["milk", "tofu"], [-2, -1]).title, "Food has expired");
+  assert.equal(reminderPayload(2, ["milk", "tofu"], [-2, 1]).title, "Food about to expire");
+  assert.equal(reminderPayload(2, ["milk", "spinach"], null).body, "Your milk and spinach need using first.");
+  assert.equal(reminderPayload(1, ["milk"], null).body, "Your milk needs using first.");
+  assert.equal(reminderPayload(4, null, null).body, "4 foods need using first.");
+  assert.equal(reminderPayload(1, [], [0]).body, "1 food needs using first.");
+  assert.equal(reminderPayload(1, ["milk"], [0]).url, "/");
+  assert.ok(reminderPayload(3, ["milk", "spinach", "tofu"], [-1, 0, 1]).body.length < 160, "stays short enough for a phone notification");
 });
 
 test("the daily job only answers the right secret", () => {

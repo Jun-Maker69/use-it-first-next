@@ -950,20 +950,23 @@ create table if not exists app_secrets (
 alter table app_secrets enable row level security;
 revoke all on app_secrets from anon, authenticated;
 
--- The daily job asks: who has food to use first? It must pass the shared secret. Returns at most 3 food names per phone.
-create or replace function get_due_reminders(p_secret text, p_today date)
-returns table (endpoint text, p256dh text, auth text, due_count integer, names text[])
+-- The daily job asks: who has food to use first? It must pass the shared secret.
+-- Returns, per phone, how many foods are due and the first 3 names with their days left (negative = already expired).
+drop function if exists get_due_reminders(text, date);
+create function get_due_reminders(p_secret text, p_today date)
+returns table (endpoint text, p256dh text, auth text, due_count integer, names text[], days integer[])
 language plpgsql security definer set search_path = public as $$
 begin
   if p_secret is null or p_secret is distinct from (select value from app_secrets where name = 'cron') then
     raise exception 'not allowed';
   end if;
   return query
-    select s.endpoint, s.p256dh, s.auth, d.due_count, d.names
+    select s.endpoint, s.p256dh, s.auth, d.due_count, d.names, d.days
     from push_subscriptions s
     join lateral (
       select count(*)::integer as due_count,
-             (array_agg(i.name order by i.expires, i.name))[1:3] as names
+             (array_agg(i.name order by i.expires, i.name))[1:3] as names,
+             (array_agg((i.expires - p_today) order by i.expires, i.name))[1:3] as days
       from items i
       where i.user_id = s.user_id and i.status = 'in_kitchen' and i.expires is not null
         and i.expires <= p_today + 1 and i.expires >= p_today - 6
@@ -1146,23 +1149,54 @@ Save everything in `EVIDENCE.md`.
 
 ### 12.1 Daily reminder (web push, no native app needed)
 
-**What the user sees:** Me tab → **Daily reminder** → "Turn on daily reminders". Once a day (about 8 am Singapore time) each phone that turned it on gets one message such as "2 foods to use first: milk, spinach", if something is expired or expires today or tomorrow (expired 7+ days ago is left out). No message on days when nothing is due. "Send a test" and "Turn off" are in the same box. Tapping the message opens the app.
+**What the user sees:** Me tab → **Daily reminder** → "Turn on daily reminders". Once a day (about 8 am Singapore time) each phone that turned it on gets one message, for example "Your milk expired yesterday, and your spinach expires today." (title "Food about to expire"), if something is expired or expires today or tomorrow (expired 7+ days ago is left out). No message on days when nothing is due. "Send a test" and "Turn off" are in the same box. Tapping the message opens the app.
 
 **Phones:** Android (Chrome) works after the person allows notifications. iPhone needs the app added to the Home Screen first (Share → Add to Home Screen), then opened from there; the box shows these steps on iPhone Safari. The box is hidden until the reminder key is set up.
 
 **How it works:** the browser saves a push address (`push_subscriptions` table, private per user, https only). Vercel Cron (`vercel.json`, once a day at 00:00 UTC = 8 am Singapore; the free plan allows one run a day, at some point inside that hour) opens `/api/cron/reminders`. That route only answers the right `CRON_SECRET`. It calls the database function `get_due_reminders`, which also needs the same secret (kept in the `app_secrets` table that no user can read), so no all-powerful database key is needed. Messages are sent with the `web-push` package, signed with the VAPID keys. A phone that has gone away is removed (`forget_push_endpoint`).
 
-**Your steps (secrets never go in chat):**
+**Your steps (secrets never go in chat). Do them in this order; about 15 minutes.**
 
-| # | Step |
-|---|---|
-| 1 | Terminal: `cd /Users/leowjunhao/.kiro/crew/workspace/use-it-first-next` then `npx web-push generate-vapid-keys`. It prints a Public Key and a Private Key. |
-| 2 | Terminal: `openssl rand -hex 24`. It prints a long secret. This is your `CRON_SECRET`. |
-| 3 | Supabase → SQL Editor: paste the whole new `supabase/schema.sql` → Run. Then run this one line with your secret in place of `PASTE_SECRET`: `insert into app_secrets (name, value) values ('cron', 'PASTE_SECRET') on conflict (name) do update set value = excluded.value;` |
-| 4 | Vercel → your project → Settings → Environment Variables. Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (the Public Key), `VAPID_PRIVATE_KEY` (the Private Key) and `CRON_SECRET` (the secret from step 2). Optional: `VAPID_SUBJECT` = the live address. |
-| 5 | Merge the pull request, wait for the deploy (or Redeploy: the public key is baked in at build time). |
-| 6 | Check: in Terminal add the same three values to `.env.local`, then run `node --env-file=.env.local scripts/test-reminders.mjs`. Every line should start with ✅. |
-| 7 | On your phone: open the live app (iPhone: from the Home Screen), Me → Turn on daily reminders → Send a test. |
+*Part 1: make your three secrets (Terminal)*
+1. Open Terminal: press **Cmd + Space**, type `Terminal`, press **Enter**.
+2. Go to the app folder: type `cd /Users/leowjunhao/.kiro/crew/workspace/use-it-first-next` and press **Enter**.
+3. Make the two reminder keys and put them straight into your private `.env.local` file (they are not shown on screen). Paste this whole block and press **Enter**:
+   ```
+   echo "" >> .env.local
+   node -e 'import("web-push").then(m=>{const k=m.generateVAPIDKeys();console.log("NEXT_PUBLIC_VAPID_PUBLIC_KEY="+k.publicKey);console.log("VAPID_PRIVATE_KEY="+k.privateKey)})' >> .env.local
+   echo "CRON_SECRET=$(openssl rand -hex 24)" >> .env.local
+   ```
+   Nothing prints. That is normal. Run it only once. (To undo: open `.env.local` and delete those three lines.)
+4. Open the file to read your values: type `open -e .env.local` and press **Enter**. TextEdit opens. At the bottom you will see three lines: `NEXT_PUBLIC_VAPID_PUBLIC_KEY=…`, `VAPID_PRIVATE_KEY=…` and `CRON_SECRET=…`. Leave this window open. You will copy from it twice.
+
+*Part 2: tell Supabase the secret (Supabase website)*
+5. Copy the SQL file: in Terminal type `pbcopy < supabase/schema.sql` and press **Enter**. Nothing prints. The whole file is now copied.
+6. Go to [supabase.com/dashboard](https://supabase.com/dashboard) and click your project.
+7. In the menu on the left, click **SQL Editor**.
+8. Click **New query**. Click in the big empty box, then press **Cmd + V** to paste. Click the green **Run** button at the bottom right. Wait for "Success. No rows returned". (If a yellow warning about "destructive operations" appears, it is only about the line that replaces the old reminder function. Click **Run this query**.)
+9. Click **New query** again to get a fresh empty box. Type this line, but do not run it yet:
+   `insert into app_secrets (name, value) values ('cron', 'X') on conflict (name) do update set value = excluded.value;`
+10. Go to the TextEdit window. Select only the part after `CRON_SECRET=` (48 letters and numbers) and press **Cmd + C**. Go back to Supabase, double-click the `X` between the quote marks so only the X is selected, and press **Cmd + V**. The quote marks must stay on both sides. Click **Run**. You should see "Success. No rows returned".
+
+*Part 3: give Vercel the three values (Vercel website)*
+11. Go to [vercel.com](https://vercel.com), open your project, and click **Settings** in the top bar.
+12. In the menu on the left, click **Environment Variables**.
+13. Add the three values one at a time. For each: click in **Key** and type the name, click in **Value** and paste the part after the `=` sign from TextEdit, keep **Production** and **Preview** ticked (the default), switch on the lock or **Sensitive** option for `VAPID_PRIVATE_KEY` and `CRON_SECRET`, then click **Save**:
+    - Key `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, Value: the long text after the first `=`
+    - Key `VAPID_PRIVATE_KEY`, Value: the text after the second `=`
+    - Key `CRON_SECRET`, Value: the text after the third `=`
+    (Shortcut: the form also has a "paste the .env contents" box. You can paste the three whole lines from TextEdit into it, and Vercel fills in all three.)
+14. Close TextEdit without changing anything.
+
+*Part 4: put the new version live*
+15. Open [pull request #3](https://github.com/Jun-Maker69/use-it-first-next/pull/3) and click **Merge pull request**, then **Confirm merge**.
+16. In Vercel, click **Deployments** in the top bar. Wait until the top row says **Ready** (1 to 2 minutes). It must be a build that started after step 13.
+
+*Part 5: check, then test on your phone*
+17. In Terminal type `node --env-file=.env.local scripts/test-reminders.mjs` and press **Enter**. Every line must start with ✅. If one starts with ❌, send me that output.
+18. **Android:** open the live link in Chrome. Go to **Me**, scroll to **Daily reminder**, tap **Turn on daily reminders**, tap **Allow**, then tap **Send a test**.
+19. **iPhone** (iOS 16.4 or newer): open the live link in Safari, tap the **Share** button, tap **Add to Home Screen**, tap **Add**. Open **MakanFirst from the new Home Screen icon**, not from Safari. Then do the same as Android.
+20. The real reminder comes about 8 am Singapore time the next morning, if something is expired or expires today or tomorrow. In Vercel, **Settings → Cron Jobs** lists the daily job.
 
 **Tested without a phone (9 Dec):** unit tests for the message, the secret check, the address check and the key conversion; the VAPID signing and message encryption (offline); the Me box in a phone-size browser (shows the button; shows the Add to Home Screen steps for an iPhone browser; hidden with no key); `sw.js`, the manifest and the icons are served; the daily-job page refuses a visit with no secret. **Not tested yet:** a real message reaching a real phone (needs your steps above), and the database function (needs step 3, then step 6).
 

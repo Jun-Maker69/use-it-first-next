@@ -54,6 +54,7 @@ const mine = (due.data ?? []).find((r) => r.endpoint === endpoint);
 check(!!mine, "The daily job finds this phone");
 check(mine?.due_count === 2, `It counts 2 foods to use first (expired yesterday and today), not the one 30 days away (got ${mine?.due_count})`);
 check(JSON.stringify(mine?.names) === JSON.stringify(["test milk", "test spinach"]), `Names come soonest first: ${JSON.stringify(mine?.names)}`);
+check(JSON.stringify(mine?.days) === JSON.stringify([-1, 0]), `Days left come with them (-1 = expired yesterday, 0 = today): ${JSON.stringify(mine?.days)}`);
 
 const seenByB = await b.from("push_subscriptions").select("endpoint");
 check(!seenByB.error && seenByB.data.length === 0, "Another user can't see this phone's address");

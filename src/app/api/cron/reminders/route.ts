@@ -26,7 +26,7 @@ export async function GET(req: Request): Promise<Response> {
   const rows = (data ?? []) as DueRow[];
   let sent = 0, gone = 0, failed = 0;
   for (const row of rows) {
-    const result = await sendPush(row, reminderPayload(row.due_count, row.names));
+    const result = await sendPush(row, reminderPayload(row.due_count, row.names, row.days));
     if (result === "sent") sent++;
     else if (result === "gone") {
       gone++;

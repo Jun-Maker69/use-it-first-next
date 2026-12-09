@@ -6,23 +6,64 @@ export interface DueRow {
   auth: string;
   due_count: number;
   names: string[] | null;
+  /** Days left for each name, in the same order (0 = today, 1 = tomorrow, negative = already expired). */
+  days: number[] | null;
 }
 
 export interface PushPayload { title: string; body: string; url: string }
 
-/** "2 foods to use first: milk, spinach" / "1 food to use first: milk" / "5 foods to use first: milk, spinach, tofu and 2 more" */
-export function reminderPayload(count: number, names: string[] | null): PushPayload {
-  const shown = (names ?? []).map((n) => n.trim()).filter(Boolean).slice(0, 3);
-  const more = count - shown.length;
-  const list = shown.length === 0 ? "" : ` ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
-  return {
-    title: "MakanFirst",
-    body: `${count} ${count === 1 ? "food" : "foods"} to use first${list ? ":" + list : ""}`,
-    url: "/",
-  };
+const joinNames = (names: string[]): string =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+function whenPhrase(day: number, plural: boolean): string {
+  if (day < -1) return `expired ${-day} days ago`;
+  if (day === -1) return "expired yesterday";
+  if (day === 0) return plural ? "expire today" : "expires today";
+  if (day === 1) return plural ? "expire tomorrow" : "expires tomorrow";
+  return plural ? `expire in ${day} days` : `expires in ${day} days`;
 }
 
-export const TEST_PAYLOAD: PushPayload = { title: "MakanFirst", body: "Reminders are on. You'll get one each morning when food needs using.", url: "/" };
+/**
+ * The morning message. Examples:
+ *  "Your milk expires today."
+ *  "Your milk and spinach expire tomorrow."
+ *  "Your milk expired yesterday, and your spinach and tofu expire today. Plus 2 more."
+ * Foods with the same number of days left are grouped into one clause.
+ */
+export function reminderPayload(count: number, names: string[] | null, days: number[] | null = null): PushPayload {
+  const shown = (names ?? []).map((n) => n.trim()).filter(Boolean).slice(0, 3);
+  const more = Math.max(0, count - shown.length);
+  const moreText = shown.length > 0 && more > 0 ? ` Plus ${more} more.` : "";
+
+  // Without the days left, say only that the food needs using first.
+  if (shown.length === 0 || !days || days.length < shown.length) {
+    const text = shown.length > 0
+      ? `Your ${joinNames(shown)} ${shown.length === 1 ? "needs" : "need"} using first.`
+      : `${count} ${count === 1 ? "food needs" : "foods need"} using first.`;
+    return { title: "Food to use first", body: text + moreText, url: "/" };
+  }
+
+  const groups: Array<{ day: number; names: string[] }> = [];
+  shown.forEach((name, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.day === days[i]) last.names.push(name);
+    else groups.push({ day: days[i], names: [name] });
+  });
+  const clauses = groups.map((g, i) => `${i === 0 ? "Your" : "your"} ${joinNames(g.names)} ${whenPhrase(g.day, g.names.length > 1)}`);
+  const sentence = clauses.length === 1
+    ? clauses[0]
+    : clauses.length === 2
+      ? `${clauses[0]}, and ${clauses[1]}`
+      : `${clauses.slice(0, -1).join(", ")}, and ${clauses[clauses.length - 1]}`;
+  const soon = days.slice(0, shown.length).some((d) => d >= 0);
+  return { title: soon ? "Food about to expire" : "Food has expired", body: `${sentence}.${moreText}`, url: "/" };
+}
+
+export const TEST_PAYLOAD: PushPayload = {
+  title: "MakanFirst reminders are on",
+  body: "You'll get a message each morning when your food is about to expire.",
+  url: "/",
+};
 
 /** Is this a push address we are willing to send to? Real push services all use https. */
 export function validSubscription(s: unknown): s is { endpoint: string; keys: { p256dh: string; auth: string } } {
