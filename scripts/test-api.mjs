@@ -3,9 +3,13 @@
 //   node --env-file=.env.local scripts/test-api.mjs [--food photo.jpg] [--label label.jpg] [--nofood other.png]
 // Prints answers only. Never prints the key.
 import { readFileSync } from "node:fs";
-import { POST as scan } from "../src/app/api/scan/route.ts";
-import { POST as scanDate } from "../src/app/api/scan-date/route.ts";
-import { POST as chat } from "../src/app/api/chat/route.ts";
+
+// Runs the routes in local mode (no database, no sign-in, no limits), so only the AI side is tested.
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const { POST: scan } = await import("../src/app/api/scan/route.ts");
+const { POST: scanDate } = await import("../src/app/api/scan-date/route.ts");
+const { POST: chat } = await import("../src/app/api/chat/route.ts");
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : null; };

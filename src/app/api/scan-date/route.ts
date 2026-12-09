@@ -1,6 +1,6 @@
 // POST /api/scan-date: close-up of a label → date (BUILD_PLAN 5.2).
 // Form field: photo (jpg/png/webp, under 4 MB).
-import { aiErrorResponse, jsonError } from "../../../lib/api.ts";
+import { aiErrorResponse, authorize, jsonError } from "../../../lib/api.ts";
 import { interpretDateScan } from "../../../lib/date-scan.ts";
 import { singaporeToday } from "../../../lib/expiry.ts";
 import { askGemini } from "../../../lib/gemini.ts";
@@ -20,6 +20,9 @@ export async function POST(req: Request): Promise<Response> {
 
   const img = await checkImage(form.get("photo"));
   if (!img.ok) return jsonError(img.error, 400);
+
+  const auth = await authorize(req, "scan_date"); // 30 label scans per hour per user
+  if (auth instanceof Response) return auth;
 
   try {
     const text = await askGemini({

@@ -61,9 +61,12 @@ drop policy if exists "own items" on items;
 create policy "own items" on items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- ai_usage: users can only READ their own rows. Rows are added by consume_ai_quota() below,
+-- so nobody can delete their own usage to get around the hourly limits.
 drop policy if exists "own usage" on ai_usage;
-create policy "own usage" on ai_usage
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own usage read" on ai_usage;
+create policy "own usage read" on ai_usage
+  for select using (auth.uid() = user_id);
 
 drop policy if exists "own settings" on user_settings;
 create policy "own settings" on user_settings
@@ -84,3 +87,20 @@ create trigger items_updated_at before update on items
 
 create index if not exists items_user_status on items (user_id, status);
 create index if not exists ai_usage_user_time on ai_usage (user_id, used_at);
+
+-- Hourly limits (BUILD_PLAN 9.2): counts this user's calls in the last hour and records a new one if there is room.
+-- Returns true when the call may go ahead, false when the limit is reached.
+create or replace function consume_ai_quota(p_kind text, p_limit integer) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare used integer;
+begin
+  if auth.uid() is null or p_kind not in ('scan','chat','scan_date') then return false; end if;
+  select count(*) into used from ai_usage
+    where user_id = auth.uid() and kind = p_kind and used_at > now() - interval '1 hour';
+  if used >= p_limit then return false; end if;
+  insert into ai_usage (user_id, kind) values (auth.uid(), p_kind);
+  return true;
+end;
+$$;
+revoke all on function consume_ai_quota(text, integer) from public;
+grant execute on function consume_ai_quota(text, integer) to authenticated;

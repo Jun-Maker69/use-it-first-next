@@ -11,6 +11,7 @@ import type { BoughtChoice } from "../../lib/bought.ts";
 import { findDuplicate, singaporeToday } from "../../lib/expiry.ts";
 import { applyBoughtChoice, emojiFor, formatDay, itemTag } from "../../lib/kitchen.ts";
 import { shrinkPhoto } from "../../lib/resize.ts";
+import { authHeader } from "../../lib/supabase.ts";
 import { setItems, useKitchen } from "../../lib/storage.ts";
 import type { Item, LabelType } from "../../lib/types.ts";
 
@@ -54,7 +55,7 @@ export default function Snap() {
       const form = new FormData();
       form.set("photo", await shrinkPhoto(file), "photo.jpg");
       form.set("bought", "today");
-      const res = await fetch("/api/scan", { method: "POST", body: form });
+      const res = await fetch("/api/scan", { method: "POST", headers: await authHeader(), body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't read that, try again.");
       if (!data.items?.length) throw new Error(data.message ?? "No food found, try again.");
@@ -77,7 +78,7 @@ export default function Snap() {
     try {
       const form = new FormData();
       form.set("photo", await shrinkPhoto(file), "label.jpg");
-      const res = await fetch("/api/scan-date", { method: "POST", body: form });
+      const res = await fetch("/api/scan-date", { method: "POST", headers: await authHeader(), body: form });
       const r = await res.json();
       if (!res.ok) throw new Error(r.error ?? "Couldn't read that, try again.");
       if (r.action === "use") {

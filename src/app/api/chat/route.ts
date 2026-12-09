@@ -2,17 +2,14 @@
 // JSON body: { mode: "shop" | "recipe", question, style?, diet?, items?, itemIds? }.
 // A signed-in user: the server loads the foods and diet itself from that user's rows, so nobody can sneak
 // fake items in. Local mode: the browser sends its items, and only 4 checked fields per item reach Gemini.
-// Phase 9 adds the per-user rate limits.
 import { z } from "zod";
-import { aiErrorResponse, jsonError } from "../../../lib/api.ts";
+import { aiErrorResponse, authorize, jsonError } from "../../../lib/api.ts";
 import { buildChatMessage } from "../../../lib/chat.ts";
 import { dietFromDb } from "../../../lib/db.ts";
 import { singaporeToday } from "../../../lib/expiry.ts";
 import { askGemini } from "../../../lib/gemini.ts";
 import { CHAT_SYSTEM } from "../../../lib/prompts.ts";
 import { chatBody, chatItem, type ChatBody } from "../../../lib/schemas.ts";
-import { userFromRequest } from "../../../lib/server-supabase.ts";
-import { supabaseConfigured } from "../../../lib/supabase.ts";
 
 export const maxDuration = 30;
 
@@ -27,14 +24,13 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) return jsonError("Please check your question and try again.", 400);
   let body: ChatBody = parsed.data;
 
-  // A signed-in request: load the foods and diet from the user's own rows (the browser's list is ignored).
-  // A request with no sign-in (local mode, or the database was unreachable) uses the checked list it sent.
-  // A sign-in that doesn't check out is refused.
-  const hasToken = (req.headers.get("authorization") ?? "").startsWith("Bearer ");
-  if (hasToken && supabaseConfigured()) {
-    const user = await userFromRequest(req);
-    if (!user) return jsonError("Please reload the page and try again.", 401);
-
+  // With a database: the request must be signed in, and the foods and diet come from that user's own rows
+  // (the browser's list is ignored), so nobody can sneak fake items in. 30 chats per hour per user.
+  // Without one (local run with your own key): the browser's checked list is used, with no limit.
+  const auth = await authorize(req, "chat");
+  if (auth instanceof Response) return auth;
+  if (auth.user) {
+    const user = auth.user;
     let q = user.client.from("items").select("name,storage,expires,status").eq("status", "in_kitchen").limit(200);
     if (body.itemIds && body.itemIds.length > 0) q = q.in("id", body.itemIds);
     else if (body.mode === "recipe") return jsonError("Pick some food first.", 400);

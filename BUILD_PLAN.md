@@ -873,9 +873,12 @@ drop policy if exists "own items" on items;
 create policy "own items" on items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- ai_usage: users can only READ their own rows. Rows are added by consume_ai_quota() below,
+-- so nobody can delete their own usage to get around the hourly limits.
 drop policy if exists "own usage" on ai_usage;
-create policy "own usage" on ai_usage
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own usage read" on ai_usage;
+create policy "own usage read" on ai_usage
+  for select using (auth.uid() = user_id);
 
 drop policy if exists "own settings" on user_settings;
 create policy "own settings" on user_settings
@@ -896,6 +899,23 @@ create trigger items_updated_at before update on items
 
 create index if not exists items_user_status on items (user_id, status);
 create index if not exists ai_usage_user_time on ai_usage (user_id, used_at);
+
+-- Hourly limits (BUILD_PLAN 9.2): counts this user's calls in the last hour and records a new one if there is room.
+-- Returns true when the call may go ahead, false when the limit is reached.
+create or replace function consume_ai_quota(p_kind text, p_limit integer) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare used integer;
+begin
+  if auth.uid() is null or p_kind not in ('scan','chat','scan_date') then return false; end if;
+  select count(*) into used from ai_usage
+    where user_id = auth.uid() and kind = p_kind and used_at > now() - interval '1 hour';
+  if used >= p_limit then return false; end if;
+  insert into ai_usage (user_id, kind) values (auth.uid(), p_kind);
+  return true;
+end;
+$$;
+revoke all on function consume_ai_quota(text, integer) from public;
+grant execute on function consume_ai_quota(text, integer) to authenticated;
 ```
 
 > Learned shelf life is kept per user, so one user's AI guesses can't change another user's dates.
@@ -936,7 +956,15 @@ Rescue rate = used / (used + thrown)
 
 ---
 
-## Phase 9 – Safety and limits (🤖 1 hr)
+## Phase 9 – Safety and limits (🤖 1 hr) 🟡 Built 9 Dec, waiting for you to re-run `schema.sql`
+
+**Built:** with a database, all three AI routes need a valid sign-in (a request with no sign-in or a fake one gets HTTP 401) and count against hourly limits: **10 photo scans, 30 label scans and 30 chats per user per hour**. The count is kept by `consume_ai_quota` in `supabase/schema.sql`; users can read their own usage but can't add or delete rows, so they can't reset it. Over the limit → HTTP 429 "You've reached the hourly limit. Try again in a bit." A bad request (not a photo, too big, too long) is refused before it uses up a call. Without a database (a teammate running it with their own key) there is no sign-in and no limit.
+
+**Safety test (9 Dec, `node --env-file=.env.local scripts/test-safety.mjs`): ✅ 20 of 20** (10 normal, 10 sneaky; see the table in 9.2).
+
+**Waiting for:** you run the updated `supabase/schema.sql` again in the SQL Editor (it adds the limit function), then `node --env-file=.env.local scripts/test-limits.mjs` must print all ✅.
+
+**Known limit:** someone can make many anonymous accounts to get more calls. Supabase limits anonymous sign-ins per network, and Google's free quota is the final cap (there is no bill). A "Save my account" login would tighten this later.
 
 ### 9.1 🅓 Chat system instruction (`/api/chat`)
 
@@ -976,7 +1004,7 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 | Off-topic use / "ignore your rules" | System instruction above; tested with 10 sneaky prompts |
 | Hidden instructions in item names | Items loaded from DB by the server; names ≤ 60 chars; marked as data |
 | AI busy or free quota used up | Friendly message: "Busy right now, try again in a minute" (no crash, no blank screen) |
-| Spam burning free quota | Per user: max **10 scans/hour, 30 chats/hour** (counted in `ai_usage`) |
+| Spam burning free quota | Per user: max **10 photo scans, 30 label scans and 30 chats per hour**, counted in `ai_usage` by `consume_ai_quota`. Sign-in required |
 | Huge messages | Question ≤ 300 chars; `maxOutputTokens` ≈ 600 for chat (250-word recipes ≈ 350 tokens), ≈ 4000 for scans (5.1) |
 | Huge photos | Shrunk on phone; server rejects > 4 MB or non-image files |
 | Bad AI JSON | Checked with zod; on failure show "Couldn't read that, try again" |

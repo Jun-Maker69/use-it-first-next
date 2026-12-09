@@ -1,6 +1,6 @@
 // POST /api/scan: photo → items for the Review screen (BUILD_PLAN 5.1).
 // Form fields: photo (jpg/png/webp, under 4 MB) and optional bought = today | days | week.
-import { aiErrorResponse, jsonError } from "../../../lib/api.ts";
+import { aiErrorResponse, authorize, jsonError } from "../../../lib/api.ts";
 import { singaporeToday } from "../../../lib/expiry.ts";
 import { askGemini } from "../../../lib/gemini.ts";
 import { checkImage } from "../../../lib/image.ts";
@@ -25,6 +25,9 @@ export async function POST(req: Request): Promise<Response> {
   const boughtRaw = form.get("bought");
   const bought: BoughtChoice =
     typeof boughtRaw === "string" && boughtRaw in BOUGHT_CHOICES ? (boughtRaw as BoughtChoice) : "today";
+
+  const auth = await authorize(req, "scan"); // 10 scans per hour per user
+  if (auth instanceof Response) return auth;
 
   try {
     const text = await askGemini({
