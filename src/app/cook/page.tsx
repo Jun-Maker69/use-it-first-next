@@ -39,7 +39,7 @@ export default function Cook() {
 
   if (list.length === 0) {
     return (
-      <main className="flex flex-col gap-3">
+      <main className="flex flex-col gap-3 md:mx-auto md:w-full md:max-w-xl">
         <h1 className="text-xl font-bold">What shall we cook?</h1>
         <div className={`${card} flex flex-col items-center gap-3 py-8 text-center`}>
           <div className="text-5xl">🍳</div>
@@ -55,7 +55,7 @@ export default function Cook() {
   }
 
   return (
-    <main className="flex flex-col gap-3">
+    <main className="flex flex-col gap-3 md:mx-auto md:w-full md:max-w-xl">
       <h1 className="text-xl font-bold">What shall we cook?</h1>
       <p className="text-xs text-zinc-500">Tick the food to use. The 3 soonest are ticked for you.</p>
 

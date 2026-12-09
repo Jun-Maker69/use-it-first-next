@@ -16,7 +16,7 @@ export default function Me() {
   if (!ready) return <Skeleton rows={3} />;
 
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
       <h1 className="text-xl font-bold">Me</h1>
 
       <section className={`${card} flex flex-col gap-2`}>

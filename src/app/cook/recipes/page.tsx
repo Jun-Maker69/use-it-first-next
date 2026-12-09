@@ -54,7 +54,7 @@ export default function Recipes() {
   }, [req]);
 
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
       <div className="flex items-center gap-3">
         <Link href="/cook" className="text-2xl" aria-label="Back to Cook">←</Link>
         <h1 className="text-xl font-bold">Your recipe</h1>

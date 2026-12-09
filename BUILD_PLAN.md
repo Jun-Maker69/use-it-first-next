@@ -1018,6 +1018,8 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 ## Phase 10 – Deploy (👤 + 🤖 30 min)
 
+**Screens on a laptop (9 Dec, before the live test):** below 768 px wide the app is exactly the phone layout. From 768 px up, the menu moves to a top bar (name, Home / Cook / Me, "＋ Add food"), the page is wider, Home shows the savings cards and search on the left with the food list on the right, other screens sit in a centred column, and pop-ups appear in the middle. Checked at 390, 820 and 1280 px: no sideways scrolling on any screen.
+
 | Step | Who | Do this |
 |---|---|---|
 | 10.1 | 👤 | [Vercel](https://vercel.com) → **Add New → Project** → import `use-it-first-next` |

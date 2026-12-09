@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <div className="mx-auto min-h-dvh max-w-md px-3 pb-32 pt-4"><SyncBanner />{children}</div>
+        <div className="mx-auto min-h-dvh w-full max-w-md px-3 pb-32 pt-4 md:max-w-4xl md:px-6 md:pb-12 md:pt-24"><SyncBanner />{children}</div>
         <BottomBar />
       </body>
     </html>

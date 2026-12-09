@@ -121,7 +121,7 @@ export default function Snap() {
 
   if (step === "loading") {
     return (
-      <main className="flex flex-col gap-4">
+      <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
         {back}
         <div className={`${card} flex flex-col items-center gap-3 py-12 text-center`}>
           <div className="animate-pulse text-5xl">🔍</div>
@@ -134,7 +134,7 @@ export default function Snap() {
 
   if (step === "pick") {
     return (
-      <main className="flex flex-col gap-4">
+      <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
         {back}
         <ul className={`${card} flex flex-col gap-1 text-sm`}>
           <li>💡 Use good light.</li>
@@ -159,7 +159,7 @@ export default function Snap() {
   const checkCards = draft.filter((i) => i.needsCheck === "spoiled" || i.needsCheck === "low_confidence");
 
   return (
-    <main className="flex flex-col gap-3">
+    <main className="flex flex-col gap-3 md:mx-auto md:w-full md:max-w-xl">
       {back}
       <div>
         <div className="mb-1 text-xs font-semibold text-zinc-500">When did you buy it?</div>

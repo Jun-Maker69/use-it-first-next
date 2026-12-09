@@ -23,7 +23,7 @@ export default function AddByName() {
   };
 
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-xl">
       <div className="flex items-center gap-3">
         <Link href="/" className="text-2xl" aria-label="Back">←</Link>
         <h1 className="text-xl font-bold">Add by name</h1>

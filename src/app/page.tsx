@@ -52,8 +52,9 @@ export default function Home() {
   );
 
   return (
-    <main className="flex flex-col gap-3">
-      <h1 className="text-xl font-bold">Use It First</h1>
+    <main className="flex flex-col gap-3 md:grid md:grid-cols-[340px_1fr] md:items-start md:gap-6">
+      <div className="flex flex-col gap-3 md:sticky md:top-24">
+      <h1 className="text-xl font-bold md:hidden">Use It First</h1>
       <SavingsCards stats={stats} onOpen={() => setShowTotals(true)} />
 
       {total > 0 && (
@@ -63,7 +64,9 @@ export default function Home() {
             className="w-full rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
         </div>
       )}
+      </div>
 
+      <div className="flex flex-col gap-3">
       {total === 0 ? (
         <div className={`${card} flex flex-col items-center gap-3 py-8 text-center`}>
           <div className="text-5xl">🥬</div>
@@ -113,9 +116,10 @@ export default function Home() {
           )}
         </>
       )}
+      </div>
 
       {undo && (
-        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
+        <div className="fixed inset-x-0 bottom-24 z-40 md:bottom-6 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
           <span className="truncate">{undo.text}</span>
           <button className="font-bold underline" onClick={() => {
             const it = items.find((i) => i.id === undo.id);
