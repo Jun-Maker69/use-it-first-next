@@ -1048,7 +1048,11 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 
 ---
 
-## Phase 11 – Testing + evidence (👤 + 🤖 2–3 hr)
+## Phase 11 – Testing + evidence (👤 + 🤖 2–3 hr) 🟡 Automated parts done 9 Dec, your parts left
+
+**Done by Kiro, results in [`EVIDENCE.md`](EVIDENCE.md):** safety 23 of 23, limits 14 of 14, privacy between users, savings maths, 21 scripted behaviour checks, 59 unit tests, security scan (no keys in git history or in the live website), and a live-link smoke test. **Left for you:** the photo accuracy count (5 table photos), the 5 date-label reads, the phone check on iPhone and Android, and the 3 to 5 person user test. The table below says how.
+
+**Found and fixed during this pass:** the free Gemini plan sometimes answers "busy" (HTTP 503). The app now retries once and then tries a backup model (`gemini-3.1-flash-lite`, set with `GEMINI_FALLBACK_MODEL`; `gemini-2.5-*` is no longer offered to this key).
 
 | Test | How | Result to record |
 |---|---|---|
