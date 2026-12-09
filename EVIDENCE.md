@@ -1,4 +1,4 @@
-# Use It First: test evidence
+# MakanFirst: test evidence
 
 Everything here was measured on 9 December 2026. Live app: https://use-it-first-next.vercel.app
 Items marked **TODO (you)** need real people or real phones and are not done yet.

@@ -1,13 +1,29 @@
 // Gemini client. SERVER ONLY: the key comes from GEMINI_API_KEY and must never reach the browser.
 import { GoogleGenAI } from "@google/genai";
 
-/** "config" = key missing · "busy" = quota or overload · "failed" = anything else. Messages never include the key. */
+/**
+ * "config" = key missing · "busy" = Google is overloaded (HTTP 503) · "limit" = a free-plan limit was reached (HTTP 429;
+ * `daily` is true when it is the limit for the whole day) · "failed" = anything else. Messages never include the key.
+ */
+export type AiErrorKind = "config" | "busy" | "limit" | "failed";
 export class AiError extends Error {
-  kind: "config" | "busy" | "failed";
-  constructor(kind: "config" | "busy" | "failed", message: string) {
+  kind: AiErrorKind;
+  daily: boolean;
+  constructor(kind: AiErrorKind, message: string, daily = false) {
     super(message);
     this.kind = kind;
+    this.daily = daily;
   }
+}
+
+/** Turns a Gemini HTTP error into an AiError. A 429 whose text names a per-day quota is the daily limit. */
+export function classifyGeminiError(status: number | undefined, message: string): AiError {
+  if (status === 429) {
+    const daily = /per\s?day|daily/i.test(message);
+    return new AiError("limit", `Gemini limit reached (429${daily ? ", daily" : ""})`, daily);
+  }
+  if (status === 503) return new AiError("busy", "Gemini busy (503)");
+  return new AiError("failed", `Gemini error${status ? ` (${status})` : ""}`);
 }
 
 let client: GoogleGenAI | null = null;
@@ -29,26 +45,31 @@ export interface AskOptions {
 }
 
 /**
- * Tries the main model twice (the free plan sometimes says "busy"), then one backup model.
- * Only "busy" answers move on; any other error stops straight away.
+ * Tries the main model (twice if Google is "busy"), then one backup model.
+ * A 429 "limit" answer is NOT retried, because asking again only wastes free requests: it goes straight to the backup
+ * model, which has its own count. Any other error stops straight away.
  */
 export async function withFallback<T>(
   models: string[], call: (model: string) => Promise<T>, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<T> {
-  let busy: AiError | null = null;
+  const seen: AiError[] = [];
   for (let n = 0; n < models.length; n++) {
     const tries = n === 0 ? 2 : 1;
     for (let attempt = 0; attempt < tries; attempt++) {
       try {
         return await call(models[n]);
       } catch (err) {
-        if (!(err instanceof AiError) || err.kind !== "busy") throw err;
-        busy = err;
+        if (!(err instanceof AiError) || (err.kind !== "busy" && err.kind !== "limit")) throw err;
+        seen.push(err);
+        if (err.kind === "limit") break; // no retry on the same model
         if (attempt + 1 < tries) await sleep(1200);
       }
     }
   }
-  throw busy ?? new AiError("failed", "no model to try");
+  if (seen.length > 0 && seen.every((e) => e.kind === "limit")) {
+    return Promise.reject(new AiError("limit", "Gemini limit reached on every model", seen.every((e) => e.daily)));
+  }
+  throw seen.find((e) => e.kind === "busy") ?? seen[seen.length - 1] ?? new AiError("failed", "no model to try");
 }
 
 /** The models to try, in order: GEMINI_MODEL, then GEMINI_FALLBACK_MODEL (default: gemini-3.1-flash-lite). */
@@ -84,8 +105,7 @@ export async function askGemini(opts: AskOptions): Promise<string> {
     } catch (err) {
       if (err instanceof AiError) throw err;
       const status = (err as { status?: number }).status;
-      if (status === 429 || status === 503) throw new AiError("busy", `Gemini busy (${status})`);
-      throw new AiError("failed", `Gemini error${status ? ` (${status})` : ""}`);
+      throw classifyGeminiError(status, err instanceof Error ? err.message : "");
     }
   });
 }

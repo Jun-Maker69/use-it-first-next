@@ -18,7 +18,7 @@ export function BottomBar() {
     <>
       <nav className="fixed inset-x-0 bottom-0 z-40 md:top-0 md:bottom-auto md:border-b md:border-zinc-200 md:bg-background/90 md:backdrop-blur md:dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-md items-center gap-2 px-3 pb-4 pt-2 md:max-w-4xl md:px-6 md:py-3">
-          <span className="mr-4 hidden text-lg font-bold md:block">🥬 Use It First</span>
+          <span className="mr-4 hidden text-lg font-bold md:block">🥬 MakanFirst</span>
           <div className="flex flex-1 justify-around rounded-full border border-zinc-200 bg-white/95 p-1 shadow-lg backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95 md:max-w-sm md:shadow-none">
             {TABS.map((t) => {
               const active = t.href === "/" ? path === "/" : path.startsWith(t.href);

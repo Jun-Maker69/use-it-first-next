@@ -1,6 +1,8 @@
-# Use It First – Next.js Build Plan (separate app)
+# MakanFirst – Next.js Build Plan (separate app)
 
-> A separate, stand-alone version of Use It First built with **Next.js + Gemini Flash-Lite + Supabase**, from a quick API test all the way to a full MVP.
+> **Renamed on 9 Dec 2026:** the app was called "Use It First" and is now **MakanFirst**. Names people see, prompts, plan and notes use the new name. The repo (`use-it-first-next`), local folder, web address and the saved-data keys keep the old name on purpose.
+
+> A separate, stand-alone version of MakanFirst built with **Next.js + Gemini Flash-Lite + Supabase**, from a quick API test all the way to a full MVP.
 > It does **not** touch the team's Vite/Netlify app.
 >
 > **Main job:** cut food waste by tracking each food's expiry date and telling the user what to use first. **Recipes are a helper** for the food that is about to expire.
@@ -818,7 +820,7 @@ Use **Supabase Anonymous Sign-ins**: each phone gets its own private account aut
 ### 7.2 Tables (`supabase/schema.sql`)
 
 ```sql
--- Use It First: database tables + privacy rules. Safe to run more than once.
+-- MakanFirst: database tables + privacy rules. Safe to run more than once.
 -- Supabase dashboard → SQL Editor → paste this whole file → Run.
 
 create table if not exists items (
@@ -924,6 +926,65 @@ end;
 $$;
 revoke all on function consume_ai_quota(text, integer) from public;
 grant execute on function consume_ai_quota(text, integer) to authenticated;
+
+-- ---------- Daily reminders (BUILD_PLAN Phase 12) ----------
+-- Each phone that turns reminders on saves its push address here. Users see and change only their own.
+create table if not exists push_subscriptions (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  endpoint   text not null check (char_length(endpoint) between 20 and 1000 and endpoint like 'https://%'),
+  p256dh     text not null check (char_length(p256dh) between 20 and 200),
+  auth       text not null check (char_length(auth) between 8 and 100),
+  created_at timestamptz not null default now(),
+  primary key (user_id, endpoint)
+);
+alter table push_subscriptions enable row level security;
+drop policy if exists "own subscriptions" on push_subscriptions;
+create policy "own subscriptions" on push_subscriptions
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- A place for one secret that the daily job and the database share. No policy, so nobody can read it through the API.
+create table if not exists app_secrets (
+  name  text primary key,
+  value text not null
+);
+alter table app_secrets enable row level security;
+revoke all on app_secrets from anon, authenticated;
+
+-- The daily job asks: who has food to use first? It must pass the shared secret. Returns at most 3 food names per phone.
+create or replace function get_due_reminders(p_secret text, p_today date)
+returns table (endpoint text, p256dh text, auth text, due_count integer, names text[])
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_secret is null or p_secret is distinct from (select value from app_secrets where name = 'cron') then
+    raise exception 'not allowed';
+  end if;
+  return query
+    select s.endpoint, s.p256dh, s.auth, d.due_count, d.names
+    from push_subscriptions s
+    join lateral (
+      select count(*)::integer as due_count,
+             (array_agg(i.name order by i.expires, i.name))[1:3] as names
+      from items i
+      where i.user_id = s.user_id and i.status = 'in_kitchen' and i.expires is not null
+        and i.expires <= p_today + 1 and i.expires >= p_today - 6
+    ) d on d.due_count > 0;
+end;
+$$;
+revoke all on function get_due_reminders(text, date) from public;
+grant execute on function get_due_reminders(text, date) to anon;
+
+-- The daily job removes a phone's address when Google says it is gone.
+create or replace function forget_push_endpoint(p_secret text, p_endpoint text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_secret is null or p_secret is distinct from (select value from app_secrets where name = 'cron') then
+    raise exception 'not allowed';
+  end if;
+  delete from push_subscriptions where endpoint = p_endpoint;
+end;
+$$;
+revoke all on function forget_push_endpoint(text, text) from public;
+grant execute on function forget_push_endpoint(text, text) to anon;
 ```
 
 > Learned shelf life is kept per user, so one user's AI guesses can't change another user's dates.
@@ -981,7 +1042,7 @@ Recipes come back as 3 dishes of data (JSON), so the app can draw cards. Prompt 
 ### 9.1 🅓 Chat system instruction (`/api/chat`)
 
 ```
-You are "Use It First", a kitchen helper for Singapore families.
+You are "MakanFirst", a kitchen helper for Singapore families.
 
 You can only help with:
 1. Shop check: whether the user already has an item.
