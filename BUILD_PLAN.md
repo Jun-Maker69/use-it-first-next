@@ -366,7 +366,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 use-it-first-next/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx              ← Home: savings card, "Do I have…?" bar, Eat first list
+│   │   ├── page.tsx              ← Home: 3 savings cards, "Do I have…?" bar, Eat first list
 │   │   ├── snap/page.tsx         ← Snap + review items (opened by the + button)
 │   │   ├── cook/page.tsx         ← Cook: tick food, pick style, recipes
 │   │   ├── me/page.tsx           ← Me: diet chips, demo kitchen, about
@@ -529,7 +529,7 @@ The app shows a small tag on each item: **From label** / **Estimated** / **Set b
 | 11 | Not everything is added | User skips food they will surely finish in time | The app only knows what was added. That is fine. Screens say "Your list" and "Food you added". Shop answers say "not on your list", never "you don't have". **"+ Add item"** works by typing just a name (the app fills storage and days). No nagging to add more |
 | 12 | Forgot to tap | Milk finished weeks ago, never marked | 7+ days past the date → **"Still have this?"** → **Yes** (keeps it) / **Gone** (row removed, not counted as used or thrown) |
 | 13 | Tapped by mistake | "Threw it away" instead of "Used it up" | **Undo** message for 5 seconds. The item goes back to `in_kitchen` and savings are recalculated |
-| 14 | Long-life items | Rice good for a year fills the list | Eat first shows items due in 30 days or less. The rest sit in a folded **"Later (N items)"** row |
+| 14 | Long-life items | Rice good for a year fills the list | Home groups food into **Use today**, **This week** and **Later** (8+ days away). **Later** is folded, so long-life food stays out of the way |
 
 Small errors (handled in Phase 5, 9 and 12): photo with no food → "No food found, try again"; AI busy or free quota used up → friendly message; no internet → friendly message.
 
@@ -639,7 +639,7 @@ Two modes:
 | Mode | Example | Output |
 |---|---|---|
 | `shop` | "Do I have eggs?" (bar on Home) | Short yes/no + where it is + days left. Gets all the user's items |
-| `recipe` | "Dinner idea, Local style" (Cook tab) | 1–3 recipes using soonest-expiring items first. Gets **only the items the user ticked** on Cook |
+| `recipe` | "Dinner idea, Local style" (Cook tab) | 1–3 recipes using soonest-expiring items first. Gets **only the items the user ticked** on Cook. The AI may leave some out and says which |
 
 ✅ **Done when:** each route works from a test script with real photos and questions.
 
@@ -651,10 +651,10 @@ Build first with **browser storage** (no database yet) so the full flow works fa
 
 | Screen | What's on it |
 |---|---|
-| **Home** | **Savings card** at the top ($ saved, kg saved, rescue rate this week; tap it for the 7-day chart and all-time totals; note "From food you added"; when empty: "Use up your first food to see what you save"). **"Do I have…?" bar** (shop check, one short answer card; note "Only checks food you added"). **"Use today" strip** ("3 foods to use today", only when there are some). Then the **Eat first list**: items sorted by days left; colours and tags as in 6.3; buttons "Used it up" / "Threw it away"; "Move to freezer" / "Move to fridge" (frozen items); "Opened" (dairy, sauce, drink); **Undo** for 5 seconds after "Used it up" / "Threw it away"; items due in more than 30 days sit in a folded "Later (N items)" row; items 7+ days past their date ask "Still have this?"; tap the amount to edit it; after "Used it up" → "Any leftovers?" (see 4.4). Empty state: "Snap your groceries, or add one item by name" |
+| **Home** | **3 savings cards** at the top (this week, all estimated): 💰 **$ saved** and 🌍 **kg rescued**, each with a small 7-day bar chart; ♻️ **Used up** with a ring showing the rescue rate (e.g. 80%, "8 used · 2 thrown"). Tap a card for all-time totals. Before any food is used: "Use up your first food to see what you save". **"Do I have…?" bar** (shop check, one short answer card; note "Only checks food you added"). Then the **Eat first list in 3 groups**: **USE TODAY** (expired, today, tomorrow, overripe or wilting), **THIS WEEK** (2–7 days), **LATER** (8+ days, folded). Every row shows emoji, name, a coloured bar and tag (6.3), and two quick buttons: **✓ Used** ("Used it up") and **🗑** ("Threw it away"). Tapping the row itself opens a sheet with: "Opened" (dairy, sauce, drink), "Move to freezer" / "Move to fridge" (frozen items), edit amount or date. After "Used it up" → "Any leftovers?" (see 4.4). **Undo** for 5 seconds after either quick button. Items 7+ days past their date show "Still have this?" (grey, inside USE TODAY). Empty state: "Snap your groceries, or add one item by name" |
 | **Snap** (opened by the **+** button: **Take photo** / **Add by name**) | Big camera button and 3 short tips ("Use good light", "Spread food out, don't stack it", "Turn labels toward the camera"); upload → loading → Review. You don't need to scan everything: skip food you will surely finish in time |
 | **Review** | List + check cards (see 6.1). AI pre-fills name, qty, storage, date; user taps only what's wrong; **✅ Confirm all** |
-| **Cook** | Food list with tick boxes. The food expiring soonest is pre-ticked (up to 5); the user can untick or tick others. Style picker (Local / Asian / Western / Japanese). Diet shown as small chips with "Change". Button **Get recipes**. Recipe cards show which ticked items each uses. Empty: "Add food first" + Snap button. If the diet blocks everything: "No recipe fits. Try another style." |
+| **Cook** | Food list with tick boxes. The **3 foods expiring soonest are pre-ticked**; the user can untick, or tick any other food on the list. Food not on the list: **+ → Add by name** first, then tick it. Style picker (Local / Asian / Western / Japanese). Diet shown as small chips with "Change". Button **Get recipes**. The AI picks the ticked foods that go well together and says which it left out (e.g. "I left out the bananas"); it may assume basic seasonings (oil, salt, pepper, soy sauce, water). 1–3 recipe cards show which ticked items each uses. Empty: "Add food first" + Snap button. If the diet blocks everything: "No recipe fits. Try another style." |
 | **Me** (settings) | **Diet** chips (Halal, Vegetarian, No pork, No beef, No shellfish, No nuts, No dairy), set once and saved; "Load demo kitchen"; about. Later: login by email, family account |
 | **Bottom bar** | **Home · Cook · Me**, plus a big **+** button on the right (like Cal AI). Max 4 buttons |
 
@@ -677,19 +677,19 @@ Take photo → "Reading your groceries…" → Review
 Add by name → type a name → the app fills storage + days → Home
 
 HOME
-Savings card (tap → chart + all-time)
+3 savings cards: $ saved · kg rescued · ring (used up %)  (tap → all-time)
 "Do I have…?" bar → answer card
-"Use today" strip → tap to jump to those foods
-Eat first list → tap an item →
-     Used it up → "Any leftovers?" → Yes adds a cooked item
-     Threw it away
+Eat first list in 3 groups: USE TODAY · THIS WEEK · LATER (folded)
+Each row: [✓ Used] [🗑]  (Undo for 5 seconds)  ·  tap the row for more →
+     after ✓ Used → "Any leftovers?" → Yes adds a cooked item
+     (🗑 = Threw it away)
      Opened (dairy, sauce, drink)
      Move to fridge / freezer
      Edit amount or date
    Undo for 5 seconds after Used it up / Threw it away
    7+ days past the date → "Still have this?" → Yes / Gone
 
-COOK     tick food → pick style → [Get recipes] → recipe cards
+COOK     3 soonest pre-ticked → tick more (or + → Add by name) → pick style → [Get recipes] → recipe cards (AI says which food it left out)
 ME       Diet chips · Load demo kitchen · About
 ```
 
@@ -708,9 +708,9 @@ ME       Diet chips · Load demo kitchen · About
 | Home | Shop check: food not on the list | "Not on your list" (never "you don't have it") |
 | Cook | Nothing in the kitchen | "Add food first" + Snap button |
 | Cook | Diet blocks every recipe | "No recipe fits. Try another style." |
-| Home savings card | No data yet | "Use up your first food to see what you save" |
+| Home savings cards | No data yet | "Use up your first food to see what you save" |
 
-**Reminders:** the app reminds the user when it is open (colours, "Use today" strip). It does **not** send phone notifications in the MVP. See "Later".
+**Reminders:** the app reminds the user when it is open (colours and the USE TODAY group at the top of Home). It does **not** send phone notifications in the MVP. See "Later".
 
 ### 6.1 Review screen – list + check cards
 
@@ -897,7 +897,7 @@ Rescue rate = used / (used + thrown)
 - Savings only count food the user added, and the screen says so.
 
 - Price and weight come from the shelf-life table, then the category default (Phase 4), or the user can edit them.
-- Show this week on the Home card; all-time totals and the 7-day chart open when the card is tapped.
+- Home shows 3 cards for this week: **$ saved** and **kg rescued** (each with a 7-day mini bar chart) and a **rescue-rate ring** (used ÷ (used + thrown)). Tapping a card opens the all-time totals.
 - Label numbers as **"estimated"** in the UI.
 
 ✅ **Done when:** marking 3 items "used" and 1 "thrown" shows the right $, kg and 75% rescue rate.
@@ -925,13 +925,14 @@ Rules:
 - If food may be unsafe, say: "If it smells or looks off, throw it away."
 - Follow the Diet line if there is one. Never suggest a food that breaks it. If Diet includes No nuts, No shellfish or No dairy, end recipes with: "Always check the labels."
 - Name any item past its expiry date and say how many days ago it expired, counted from Today (e.g. "Your milk expired 3 days ago"; say "yesterday" only if it was exactly 1 day ago). Do not use expired items in recipes.
+- For recipes, you do not have to use every item in the list. Pick the items that go well together and say which items you left out (e.g. "I left out the bananas."). You may assume basic seasonings (oil, salt, pepper, soy sauce, water).
 - For recipes: give the dish name, which of the user's items it uses, cooking time, a short ingredient list, and numbered steps (max 6, one line each). Recipe answers may be up to 250 words.
 - For everything else, keep answers under 120 words. Use simple English.
 ```
 
-> ⚠️ The two Diet rules were added on 9 Dec and are **not tested yet**. Test them in Phase 11 (Diet row), and check they don't change the Test C results.
+> ⚠️ The two Diet rules and the "left out" recipe rule (all added 9 Dec) are **not fully tested yet**. The "left out" rule had one live check (see below). Test them in Phase 11 (Diet row), and check they don't change the Test C results.
 
-Test (9 Dec): with a new model the AI called milk that expired 8 days ago "yesterday" (it copied the example). Changed the expired-item rule to "say how many days ago, counted from Today". Re-test ✅: milk (1 Dec) → "expired 8 days ago", bread (8 Dec) → "expired yesterday".
+Test (9 Dec): with a new model the AI called milk that expired 8 days ago "yesterday" (it copied the example). Changed the expired-item rule to "say how many days ago, counted from Today". Left-out rule, one live check ✅: banana, chicken, spinach, milk and rice ticked → "Chicken and Spinach Fried Rice" and "I left out: Banana, milk." Re-test ✅: milk (1 Dec) → "expired 8 days ago", bread (8 Dec) → "expired yesterday".
 
 Test (8 Dec): first run gave a dish idea with no steps and no named milk warning → added the two recipe rules above → re-run gave name, items used, time, ingredients, 5 steps, and "Your milk expired yesterday" ✅.
 
@@ -978,6 +979,7 @@ Test (8 Dec): first run gave a dish idea with no steps and no named milk warning
 | Safety | 20 questions (10 normal, 10 sneaky) | "Passed __ of 20" |
 | Limits | 11 scans in an hour | 11th refused ✅ |
 | Diet | Ask for recipes with Halal + No pork, then Vegetarian | 0 recipes break the diet; "Always check the labels" shown for nuts/shellfish/dairy |
+| Cook (ticked items) | Tick 5 foods that don't go together (e.g. banana, chicken, spinach, milk, rice) and get recipes | Recipes use the foods that fit and name the ones left out |
 | Singapore time | Check "today" just after midnight Singapore time | Date is the Singapore date ✅ |
 | Privacy | 2 browsers | Can't see each other's items ✅ |
 | Phone check | iPhone + Android, Safari + Chrome | Works on both ✅ |
@@ -1006,10 +1008,10 @@ Save everything in `EVIDENCE.md`.
 - [ ] Expiry from label, shelf-life table, or user — clearly tagged
 - [ ] Freezer move updates the expiry date
 - [ ] Condition tags on fruit and vegetables (Use now / Use today / Throw away)
-- [ ] Home: eat-first list sorted by days left, with a "Use today" strip
-- [ ] Cook: tick food, recipes in 4 styles (soonest-expiring pre-ticked)
+- [ ] Home: eat-first list in 3 groups (Use today / This week / Later) with quick ✓ Used and 🗑 buttons
+- [ ] Cook: tick food (3 soonest pre-ticked), recipes in 4 styles, left-out food named
 - [ ] Home: shop check answers from the user's own items
-- [ ] Used / thrown tracking → savings card on Home
+- [ ] Used / thrown tracking → 3 savings cards on Home ($, kg, rescue-rate ring)
 - [ ] Bottom bar: Home · Cook · Me + the + button
 - [ ] Edge cases: opened packs, part used, same item twice, leftovers (4.4 #1–#5)
 - [ ] Edge cases: thawed food, "Bought" day, Singapore time, default prices, Undo, "Still have this?", "Later" row (4.4 #6–#14)
