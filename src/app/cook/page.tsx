@@ -32,7 +32,7 @@ export default function Cook() {
 
   function getRecipes() {
     if (chosen.length === 0) return;
-    const req: CookRequest = { ids: chosen.map((i) => i.id), style };
+    const req: CookRequest = { id: crypto.randomUUID(), ids: chosen.map((i) => i.id), style };
     window.sessionStorage.setItem(COOK_REQUEST_KEY, JSON.stringify(req));
     router.push("/cook/recipes");
   }

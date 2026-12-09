@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ResetOnLeave } from "../../components/ResetOnLeave.tsx";
 import { AddForm } from "../../components/AddForm.tsx";
 import { Skeleton } from "../../components/Skeleton.tsx";
 import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
@@ -11,7 +12,7 @@ import { formatDay } from "../../lib/kitchen.ts";
 import { setItems, useKitchen } from "../../lib/storage.ts";
 import type { Item } from "../../lib/types.ts";
 
-export default function AddByName() {
+function AddScreen() {
   const router = useRouter();
   const { items, ready } = useKitchen();
   const [pending, setPending] = useState<{ item: Item; old: Item } | null>(null);
@@ -42,5 +43,13 @@ export default function AddByName() {
         }} />
       )}
     </main>
+  );
+}
+
+export default function AddByName() {
+  return (
+    <ResetOnLeave>
+      <AddScreen />
+    </ResetOnLeave>
   );
 }

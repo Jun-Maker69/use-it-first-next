@@ -408,7 +408,7 @@ Same as the team's agreed format, plus extra fields from the Phase 2 tests (upda
 
 ```ts
 export type Storage = "fridge" | "freezer" | "pantry";
-export type Status = "in_kitchen" | "used" | "thrown"; // "used" = "Used it up" button (was "cooked"; renamed so it doesn't clash with the cooked category)
+export type Status = "in_kitchen" | "used" | "thrown"; // "used" = the "Finished" button (was "cooked"; renamed so it doesn't clash with the cooked category)
 export type ExpirySource = "label" | "estimated" | "user";
 
 // Fixed list (matches prompt 🅑) + "cooked" for leftovers like rice or curry
@@ -520,9 +520,9 @@ The app shows a small tag on each item: **From label** / **Estimated** / **Set b
 | # | Case | Example | What the app does |
 |---|---|---|---|
 | 1 | Opened packs | Milk lasts 7 days sealed, ~5 days once opened | **"Opened"** button on dairy, sauce, drink → saves `opened` date → date moves sooner (4.3 rule 7). Tag "Opened 9 Dec" |
-| 2 | Used only part | Drank half the milk | User taps the amount and edits it (e.g. "1 L" → "half"). Savings count only on **"Used it up"** |
+| 2 | Used only part | Drank half the milk | User taps the amount and edits it (e.g. "1 L" → "half"). Savings count only on **"Finished"** |
 | 3 | Same item twice | 4 old eggs left (until 20 Dec), scan 10 new eggs | On Review, a card: "You already have eggs (until 20 Dec)" → **Keep both** (two rows, old one first) or **Replace old** (old row removed, not counted as used or thrown) |
-| 4 | Leftovers | Cooked a curry, half left | **Not in the MVP screens.** The pop-up after "Used it up" was removed (9 Dec): people tap "Used" only when finished, and a pop-up every time is annoying. Planned later: a **"✓ I cooked this"** button on the recipe page that marks the ticked food used and asks about leftovers once. A leftover would be `cooked` · fridge · 3 days · no price (`makeLeftover` in `kitchen.ts` is ready) |
+| 4 | Leftovers | Cooked a curry, half left | **Not in the MVP screens.** The pop-up after "Finished" was removed (9 Dec): people tap "Used" only when finished, and a pop-up every time is annoying. Planned later: a **"✓ I cooked this"** button on the recipe page that marks the ticked food used and asks about leftovers once. A leftover would be `cooked` · fridge · 3 days · no price (`makeLeftover` in `kitchen.ts` is ready) |
 | 5 | Shared kitchen | Family on different phones | Not in MVP – see "Later" |
 | 6 | Taken out of the freezer | Frozen chicken thawed in the fridge lasts only 1–2 days | **"Move to fridge"** button on frozen items. Date resets to the short thawed days (4.3 rule 8) |
 | 7 | Bought earlier, not today | First scan of the whole fridge, with spinach from last week | One selector on Review: **Bought: Today / 2–3 days ago / A week ago**. Guessed dates count from that day. Printed label dates are not affected |
@@ -531,7 +531,7 @@ The app shows a small tag on each item: **From label** / **Estimated** / **Set b
 | 10 | Diet needs | Halal, vegetarian, no pork, allergies | **Diet** chips, set once in the **Me** tab and shown on **Cook** (fixed choices only, no free text). Recipes follow them (9.1). Saved per user (7.2) |
 | 11 | Not everything is added | User skips food they will surely finish in time | The app only knows what was added. That is fine. Screens say "Your list" and "Food you added". Shop answers say "not on your list", never "you don't have". **"+ Add item"** works by typing just a name (the app fills storage and days). No nagging to add more |
 | 12 | Forgot to tap | Milk finished weeks ago, never marked | 7+ days past the date → **"Still have this?"** → **Yes** (keeps it) / **Gone** (row removed, not counted as used or thrown) |
-| 13 | Tapped by mistake | "Threw it away" instead of "Used it up" | **Undo** message for 5 seconds. The item goes back to `in_kitchen` and savings are recalculated |
+| 13 | Tapped by mistake | "Toss" instead of "Finished" | **Undo** message for 5 seconds. The item goes back to `in_kitchen` and savings are recalculated |
 | 14 | Long-life items | Rice good for a year fills the list | Home groups food into **Use today**, **This week** and **Later** (8+ days away). **Later** is folded, so long-life food stays out of the way |
 
 Small errors (handled in Phase 5, 9 and 12): photo with no food → "No food found, try again"; AI busy or free quota used up → friendly message; no internet → friendly message.
@@ -650,9 +650,11 @@ Two modes:
 
 ## Phase 6 – Screens (🤖 3–4 hr) 🟡 Built 9 Dec, waiting for your phone check
 
-**Built:** Home (3 savings cards, search box, 3 groups with ✓ Used / 🗑, Undo, item sheet, "Still have this?"), Snap + Review (tips, "Bought" choice, check cards, 📷 Scan date, Confirm all), Add by name, Cook (tick food, style, diet, Get recipes → opens its own recipe page), Me (Diet chips, demo kitchen, clear all) and the bottom bar with the **+** button. Food is saved in the browser (`src/lib/storage.ts`). The logic is in `src/lib/kitchen.ts` (13 tests). Checked on 9 Dec with a scripted phone-size browser: empty Home, demo kitchen, Used → Undo, item sheet, Cook with a real recipe call, Add by name, "Do I have…?" with a real answer, and a real photo scan → Review → Confirm → Home. No browser errors.
+**Built:** Home (3 savings cards, search box, 3 groups with Finished / 🗑 Toss buttons, Undo, item sheet, "Still have this?"), Snap + Review (tips, "Bought" choice, check cards, 📷 Scan date, Confirm all), Add by name, Cook (tick food, style, diet, Get recipes → opens its own recipe page), Me (Diet chips, demo kitchen, clear all) and the bottom bar with the **+** button. Food is saved in the browser (`src/lib/storage.ts`). The logic is in `src/lib/kitchen.ts` (13 tests). Checked on 9 Dec with a scripted phone-size browser: empty Home, demo kitchen, Used → Undo, item sheet, Cook with a real recipe call, Add by name, "Do I have…?" with a real answer, and a real photo scan → Review → Confirm → Home. No browser errors.
 
 **Review (9 Dec, second look):** one line per food (dot, emoji, name, amount · date); tap a line to fix name, amount, storage or date, or scan the label date; a hint at the top says "Check the names"; 10 foods now take about 1.4 screens instead of 4. The Confirm button sits on a solid bar so it no longer covers the last food. Home, Cook, Me and Add show grey placeholder shapes while loading, and the Cook empty screen has Take photo and Add by name buttons.
+
+**Fixes after testing the recipe cards (9 Dec):** (1) The "✓ Used" button looked like a status ("already used"), so it is now an outlined **Finished** button next to **🗑 Toss**, with a one-line explanation until the first tap and clearer Undo messages ("You finished the milk"). (2) Recipes always use the latest ticks and diet: the app keeps screens you leave alive in the background (`cacheComponents` in `next.config.ts`), so the recipe page used to show its old result. Every tap on Get recipes now makes a new request (own id) that is sent to the AI again, the diet and foods are read fresh, and pending saves are finished first. Snap and Add by name also start fresh on each visit (`ResetOnLeave`).
 
 **Changes after your first look (9 Dec):** the "Used up" ring is bigger and matches the other two cards (the "used · thrown" line moved into the all-time sheet); the AI shop check was replaced by a live search box; the "Any leftovers?" pop-up was removed; recipes open on their own page. **Not as drawn yet:** the recipe page shows the AI's answer as one text card, not separate recipe cards.
 
@@ -660,7 +662,7 @@ Build first with **browser storage** (no database yet) so the full flow works fa
 
 | Screen | What's on it |
 |---|---|
-| **Home** | **3 savings cards** at the top (this week; all three have the same layout: label, big number, a 44 px graphic, "last 7 days"; no "estimated" note): 💰 **$ saved** and 🌍 **kg rescued**, each with a small 7-day bar chart; ♻️ **Used up** with a big % and a ring (the rescue rate), the same size as the other two. Tap a card for all-time totals, which also show the used and thrown counts. Before any food is used: "Use up your first food to see what you save". **Search box** (live filter as you type; "egg" finds "eggs"; nothing found → "Not on your list" + "Add it by name"; no AI, no waiting). Then the **Eat first list in 3 groups**: **USE TODAY** (expired, today, tomorrow, overripe or wilting), **THIS WEEK** (2–7 days), **LATER** (8+ days, folded). Every row shows emoji, name, a coloured bar and tag (6.3), and two quick buttons: **✓ Used** ("Used it up") and **🗑** ("Threw it away"). Tapping the row itself opens a sheet with: "Opened" (dairy, sauce, drink), "Move to freezer" / "Move to fridge" (frozen items), edit amount or date. **Undo** for 5 seconds after either quick button. Items 7+ days past their date show "Still have this?" (grey, inside USE TODAY). Empty state: "Snap your groceries, or add one item by name" |
+| **Home** | **3 savings cards** at the top (this week; all three have the same layout: label, big number, a 44 px graphic, "last 7 days"; no "estimated" note): 💰 **$ saved** and 🌍 **kg rescued**, each with a small 7-day bar chart; ♻️ **Used up** with a big % and a ring (the rescue rate), the same size as the other two. Tap a card for all-time totals, which also show the used and thrown counts. Before any food is used: "Use up your first food to see what you save". **Search box** (live filter as you type; "egg" finds "eggs"; nothing found → "Not on your list" + "Add it by name"; no AI, no waiting). Then the **Eat first list in 3 groups**: **USE TODAY** (expired, today, tomorrow, overripe or wilting), **THIS WEEK** (2–7 days), **LATER** (8+ days, folded). Every row shows emoji, name, a coloured bar and tag (6.3), and two quick **outlined** buttons with plain action words (no tick mark, so they don't look like a status): **Finished** (used it up) and **🗑 Toss** (threw it away). Until the first food is finished or tossed, a short line explains them. Tapping the row itself opens a sheet with: "Opened" (dairy, sauce, drink), "Move to freezer" / "Move to fridge" (frozen items), edit amount or date. **Undo** for 5 seconds after either quick button. Items 7+ days past their date show "Still have this?" (grey, inside USE TODAY). Empty state: "Snap your groceries, or add one item by name" |
 | **Snap** (opened by the **+** button: **Take photo** / **Add by name**) | Big camera button and 3 short tips ("Use good light", "Spread food out, don't stack it", "Turn labels toward the camera"); upload → loading → Review. You don't need to scan everything: skip food you will surely finish in time |
 | **Review** | List + check cards (see 6.1). AI pre-fills name, qty, storage, date; user taps only what's wrong; **✅ Confirm all** |
 | **Cook** | Food list with tick boxes. The **3 foods expiring soonest are pre-ticked**; the user can untick, or tick any other food on the list. Food not on the list: **+ → Add by name** first, then tick it. Style picker (Local / Asian / Western / Japanese). Diet shown as small chips with "Change". Button **Get recipes** opens a **new page** with back arrow: grey placeholders while the AI thinks, then **3 recipe cards** (emoji band, time, foods used, a badge when it uses food best used today, "Left out: …"). Tap a card → **slide-up sheet** (centred pop-up on laptops) with ingredients, basics and numbered steps. **Show more ideas** adds 3 new dishes (up to 9). The AI picks the ticked foods that go well together and says which it left out (e.g. "I left out the bananas"); it may assume basic seasonings (oil, salt, pepper, soy sauce, water). 1–3 recipe cards show which ticked items each uses. Empty: "Add food first" + Snap button. If the diet blocks everything: "No recipe fits. Try another style." |
@@ -689,12 +691,12 @@ HOME
 3 savings cards: $ saved · kg rescued · ring (used up %)  (tap → all-time)
 Search box → matching food (or "Not on your list")
 Eat first list in 3 groups: USE TODAY · THIS WEEK · LATER (folded)
-Each row: [✓ Used] [🗑]  (Undo for 5 seconds)  ·  tap the row for more →
+Each row: [Finished] [🗑 Toss]  (Undo for 5 seconds)  ·  tap the row for more →
      (🗑 = Threw it away)
      Opened (dairy, sauce, drink)
      Move to fridge / freezer
      Edit amount or date
-   Undo for 5 seconds after Used it up / Threw it away
+   Undo for 5 seconds after Finished / Toss
    7+ days past the date → "Still have this?" → Yes / Gone
 
 COOK     3 soonest pre-ticked → tick more (or + → Add by name) → pick style → [Get recipes] → list of 3 recipe cards (emoji band, time, foods used, "uses food best used today", "left out") → tap one → slide-up sheet with ingredients, basics and steps → [Show more ideas]
@@ -937,12 +939,12 @@ grant execute on function consume_ai_quota(text, integer) to authenticated;
 **Built:** the maths is `savingsStats` in `src/lib/kitchen.ts`, and the 3 cards on Home show it. Price and weight can be edited in the food's details sheet. **Checked:** unit tests, and a database round trip in `scripts/test-db.mjs` (3 used + 1 thrown = 75%, $12 and 2.1 kg). In the browser the food, the diet and the savings survive a page reload.
 
 ```
-Used it up  → saved += item price, saved_kg += item weight
-Threw it    → lost  += item price, lost_kg  += item weight
+Finished (status "used") → saved += item price, saved_kg += item weight
+Toss (status "thrown") → lost  += item price, lost_kg  += item weight
 Rescue rate = used / (used + thrown)
 ```
 
-- Partly used items count only when finished ("Used it up"), not when the amount is edited.
+- Partly used items count only when finished (tap **Finished**), not when the amount is edited.
 - Leftovers have no price, so a dish isn't counted twice.
 - "Replace old" on a duplicate and "Gone" on "Still have this?" remove the row without counting it as used or thrown.
 - **Undo** puts the item back to `in_kitchen` and the totals are recalculated.
@@ -1074,7 +1076,7 @@ Save everything in `EVIDENCE.md`.
 - [ ] Expiry from label, shelf-life table, or user — clearly tagged
 - [ ] Freezer move updates the expiry date
 - [ ] Condition tags on fruit and vegetables (Use now / Use today / Throw away)
-- [ ] Home: eat-first list in 3 groups (Use today / This week / Later) with quick ✓ Used and 🗑 buttons
+- [ ] Home: eat-first list in 3 groups (Use today / This week / Later) with quick Finished and 🗑 Toss buttons
 - [ ] Cook: tick food (3 soonest pre-ticked), recipes in 4 styles, left-out food named
 - [ ] Home: search box finds food on the user's own list
 - [ ] Used / thrown tracking → 3 savings cards on Home ($, kg, rescue-rate ring)

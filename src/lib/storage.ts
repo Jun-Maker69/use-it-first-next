@@ -159,6 +159,16 @@ export function clearAll() {
   }
 }
 
+/** The latest state right now (for code that runs later and must not use an old copy). */
+export function getKitchen(): KitchenState {
+  return state;
+}
+
+/** Resolves when every change made so far has been saved to the database. */
+export function flushSaves(): Promise<void> {
+  return queue;
+}
+
 // ---------- For the screens ----------
 
 function subscribe(cb: () => void): () => void {

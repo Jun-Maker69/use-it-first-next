@@ -34,8 +34,11 @@ export function ItemRow(props: {
         </div>
       ) : (
         <div className="flex shrink-0 gap-1">
-          <button onClick={props.onUsed} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white active:scale-95">✓ Used</button>
-          <button onClick={props.onThrown} aria-label="Threw it away" className="rounded-lg bg-zinc-100 px-3 py-2 text-sm active:scale-95 dark:bg-zinc-800">🗑</button>
+          {/* Outlined buttons with plain action words: they read as things to tap, not as a status. */}
+          <button onClick={props.onUsed} aria-label={`I finished the ${item.name}`}
+            className="rounded-lg border border-emerald-600 px-2.5 py-2 text-xs font-bold text-emerald-700 active:bg-emerald-600 active:text-white dark:text-emerald-400">Finished</button>
+          <button onClick={props.onThrown} aria-label={`Toss out the ${item.name}`}
+            className="rounded-lg border border-zinc-300 px-2.5 py-2 text-xs font-semibold text-zinc-600 active:bg-zinc-200 dark:border-zinc-600 dark:text-zinc-300 dark:active:bg-zinc-700">🗑 Toss</button>
         </div>
       )}
     </div>

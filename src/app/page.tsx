@@ -42,7 +42,7 @@ export default function Home() {
 
   function finish(item: Item, kind: "used" | "thrown") {
     replace(kind === "used" ? markUsed(item, today) : markThrown(item, today));
-    setUndo({ id: item.id, text: `${item.name} marked ${kind === "used" ? "used" : "thrown away"}` });
+    setUndo({ id: item.id, text: kind === "used" ? `You finished the ${item.name}` : `You tossed out the ${item.name}` });
   }
 
   const row = (item: Item) => (
@@ -94,6 +94,11 @@ export default function Home() {
         </section>
       ) : (
         <>
+          {!items.some((i) => i.status !== "in_kitchen") && (
+            <p className="px-1 text-xs text-zinc-500">
+              Tap <b>Finished</b> when you have used a food up, or <b>🗑 Toss</b> if you threw it away. This is how your savings are counted.
+            </p>
+          )}
           {groups.today.length > 0 && (
             <section className="flex flex-col gap-2">
               <h2 className="px-1 text-xs font-bold tracking-wide text-zinc-500">USE TODAY ({groups.today.length})</h2>

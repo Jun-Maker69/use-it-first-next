@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { ResetOnLeave } from "../../components/ResetOnLeave.tsx";
 import { AddForm } from "../../components/AddForm.tsx";
 import { ItemSheet } from "../../components/ItemSheet.tsx";
 import { Skeleton } from "../../components/Skeleton.tsx";
@@ -27,7 +28,7 @@ const BOUGHT: Array<{ id: BoughtChoice; label: string }> = [
 ];
 const field = "rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-800";
 
-export default function Snap() {
+function SnapScreen() {
   const router = useRouter();
   const { items: existing, ready } = useKitchen();
   const [step, setStep] = useState<Step>("pick");
@@ -272,5 +273,13 @@ export default function Snap() {
         </button>
       </div>
     </main>
+  );
+}
+
+export default function Snap() {
+  return (
+    <ResetOnLeave>
+      <SnapScreen />
+    </ResetOnLeave>
   );
 }

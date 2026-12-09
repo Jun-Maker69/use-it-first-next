@@ -7,7 +7,7 @@ import { COOK_REQUEST_KEY, type CookRequest as Request } from "../../../lib/cook
 import { daysLeft, normalizeName, singaporeToday } from "../../../lib/expiry.ts";
 import { emojiFor, groupOf } from "../../../lib/kitchen.ts";
 import { leftOut, type Recipe, type RecipeResult } from "../../../lib/recipes.ts";
-import { useKitchen } from "../../../lib/storage.ts";
+import { flushSaves, getKitchen, useKitchen } from "../../../lib/storage.ts";
 import { authHeader } from "../../../lib/supabase.ts";
 
 const BANDS = [
@@ -19,35 +19,41 @@ const MAX_ROUNDS = 3; // 3 ideas per round, up to 9 in all, to stay inside the f
 function readRequest(): Request | null {
   try {
     const r = JSON.parse(window.sessionStorage.getItem(COOK_REQUEST_KEY) ?? "null");
-    return r && Array.isArray(r.ids) && r.ids.length > 0 ? r : null;
+    return r && typeof r.id === "string" && Array.isArray(r.ids) && r.ids.length > 0 ? r : null;
   } catch {
     return null;
   }
 }
 
 export default function Recipes() {
-  const { items, diet, ready, mode } = useKitchen();
+  const { items, ready } = useKitchen();
+  const [req, setReq] = useState<Request | null | undefined>(undefined); // undefined = not read yet
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [rounds, setRounds] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null); // an error, or the AI's polite refusal
   const [checkLabels, setCheckLabels] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const started = useRef(false);
-  const req = useMemo(() => (ready ? readRequest() : undefined), [ready]); // undefined = not read yet
+  const lastId = useRef<string | null>(null); // which request was last sent to the AI
+  const run = useRef(0); // makes an old, slower answer unable to replace a newer one
 
   const picked = useMemo(
     () => (req ? items.filter((i) => i.status === "in_kitchen" && req.ids.includes(i.id)) : []),
     [items, req],
   );
 
+  /** One round of 3 dishes. Always uses the latest foods and diet, and waits for pending saves first. */
   async function fetchRound(r: Request, shown: string[]): Promise<{ ok: true; data: RecipeResult } | { ok: false; error: string }> {
     try {
-      // With a database the server loads the foods itself (it only needs the ids). Otherwise we send the foods.
+      await flushSaves();
+      const now = getKitchen();
+      const chosen = now.items.filter((i) => i.status === "in_kitchen" && r.ids.includes(i.id));
+      if (chosen.length === 0) return { ok: false, error: "That food isn't on your list any more. Go back and pick again." };
+      // With a database the server loads the foods and diet itself (it only needs the ids). Otherwise we send them.
       const base = { mode: "recipe", style: r.style, question: "Dinner idea?", shown };
-      const body = mode === "cloud"
-        ? { ...base, itemIds: picked.map((i) => i.id).slice(0, 200) }
-        : { ...base, diet, items: picked.slice(0, 200).map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })) };
+      const body = now.mode === "cloud"
+        ? { ...base, itemIds: chosen.map((i) => i.id).slice(0, 200) }
+        : { ...base, diet: now.diet, items: chosen.slice(0, 200).map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })) };
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "content-type": "application/json", ...(await authHeader()) }, body: JSON.stringify(body),
       });
@@ -58,31 +64,40 @@ export default function Recipes() {
     }
   }
 
-  async function load(more: boolean) {
-    if (!req) return;
+  async function load(r: Request, more: boolean) {
+    const mine = ++run.current;
     setLoading(true);
     setMessage(null);
-    const out = await fetchRound(req, more ? recipes.map((r) => r.name).slice(0, 12) : []);
+    const out = await fetchRound(r, more ? recipes.map((x) => x.name).slice(0, 12) : []);
+    if (mine !== run.current) return; // a newer request has taken over
     if (!out.ok) setMessage(out.error);
     else if (out.data.refusal) setMessage(out.data.refusal);
     else {
-      const fresh = out.data.recipes.filter((r) => !recipes.some((x) => normalizeName(x.name) === normalizeName(r.name)));
+      const fresh = out.data.recipes.filter((x) => !(more ? recipes : []).some((y) => normalizeName(y.name) === normalizeName(x.name)));
       if (fresh.length === 0 && !more) setMessage("No recipe fits. Try other food or another style.");
       else if (fresh.length === 0) setMessage("No more ideas for this food. Try ticking other food.");
       setRecipes((prev) => (more ? [...prev, ...fresh] : fresh));
       setRounds((n) => (more ? n + 1 : 1));
-      setCheckLabels((c) => c || out.data.checkLabels);
+      setCheckLabels((c) => (more ? c : false) || out.data.checkLabels);
     }
     setLoading(false);
   }
 
-  // Ask once when the page opens (the ref stops a second call in dev mode).
+  // Runs every time this screen is shown, including when the app brings back a kept-alive copy.
+  // A new tap on "Get recipes" has a new id, so it starts over from scratch; the same id keeps what is shown.
   useEffect(() => {
-    if (!req || picked.length === 0 || started.current) return;
-    started.current = true;
-    void load(false);
+    if (!ready) return;
+    const r = readRequest();
+    // This effect copies the request from the browser tab's storage (an outside source), which is what effects are for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReq(r);
+    if (!r) { setLoading(false); return; }
+    if (r.id === lastId.current) return;
+    lastId.current = r.id;
+    setRecipes([]); setRounds(0); setOpenIndex(null); setCheckLabels(false);
+    void load(r, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [req, picked.length]);
+  }, [ready]);
 
   const today = ready ? singaporeToday() : "";
   const expiredNames = picked.filter((i) => i.expires != null && daysLeft(i.expires, today) < 0).map((i) => i.name);
@@ -151,9 +166,9 @@ export default function Recipes() {
       {!loading && req && (
         <div className="flex flex-col gap-2">
           {recipes.length > 0 && rounds < MAX_ROUNDS && (
-            <button className={btnSoft} onClick={() => load(true)}>Show more ideas</button>
+            <button className={btnSoft} onClick={() => load(req, true)}>Show more ideas</button>
           )}
-          {recipes.length === 0 && <button className={btnSoft} onClick={() => load(false)}>Try again</button>}
+          {recipes.length === 0 && <button className={btnSoft} onClick={() => load(req, false)}>Try again</button>}
         </div>
       )}
 
