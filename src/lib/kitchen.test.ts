@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   applyBoughtChoice, createItem, defaultStorage, demoKitchen, emojiFor, groupItems, isStale, itemTag,
-  makeLeftover, markThrown, markUsed, preTicked, savingsStats, undoResolve,
+  makeLeftover, markThrown, searchItems, markUsed, preTicked, savingsStats, undoResolve,
 } from "./kitchen.ts";
 import { shelfLifeData as data } from "./shelf-life.ts";
 import type { Item } from "./types.ts";
@@ -110,6 +110,14 @@ test("savings: week, all time, 7-day bars, rescue rate", () => {
 test("done-when (Phase 8): 3 used + 1 thrown = 75% rescue rate", () => {
   const items = [1, 2, 3].map(() => mk({ status: "used", resolvedOn: T })).concat(mk({ status: "thrown", resolvedOn: T }));
   assert.equal(savingsStats(items, T).rescueRate, 75);
+});
+
+test("search: finds food in the kitchen, ignores plurals and capitals, skips finished food", () => {
+  const items = [mk({ id: "a", name: "Eggs" }), mk({ id: "b", name: "egg noodles", expires: "2026-12-10" }), mk({ id: "c", name: "eggs", status: "used" }), mk({ id: "d", name: "milk" })];
+  assert.deepEqual(searchItems(items, "egg").map((i) => i.id), ["b", "a"]);
+  assert.deepEqual(searchItems(items, " EGGS ").map((i) => i.id), ["b", "a"]);
+  assert.deepEqual(searchItems(items, "rice"), []);
+  assert.deepEqual(searchItems(items, "   "), []);
 });
 
 test("emoji: by name first, then category", () => {

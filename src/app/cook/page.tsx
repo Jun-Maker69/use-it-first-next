@@ -1,19 +1,20 @@
 "use client";
 // Cook: tick the food to use, pick a style, get recipes (BUILD_PLAN Phase 6, 5.3).
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { btnPrimary, btnSoft, card } from "../../components/Sheet.tsx";
+import { btnPrimary, card } from "../../components/Sheet.tsx";
 import { singaporeToday } from "../../lib/expiry.ts";
+import { COOK_REQUEST_KEY, type CookRequest } from "../../lib/cook-request.ts";
 import { emojiFor, groupItems, itemTag, preTicked } from "../../lib/kitchen.ts";
 import { STYLES } from "../../lib/schemas.ts";
 import { useKitchen } from "../../lib/storage.ts";
 
 export default function Cook() {
+  const router = useRouter();
   const { items, diet, ready } = useKitchen();
   const [picked, setPicked] = useState<Set<string> | null>(null); // null = use the 3 soonest
   const [style, setStyle] = useState<(typeof STYLES)[number]>("Local");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   if (!ready) return null;
 
   const today = singaporeToday();
@@ -28,23 +29,11 @@ export default function Cook() {
     setPicked(next);
   };
 
-  async function getRecipes() {
-    if (chosen.length === 0 || loading) return;
-    setLoading(true);
-    setResult(null);
-    try {
-      const body = {
-        mode: "recipe", style, diet, question: "Dinner idea?",
-        items: chosen.slice(0, 200).map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })),
-      };
-      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const data = await res.json();
-      setResult(res.ok ? { ok: true, text: String(data.answer).replace(/\*\*/g, "") } : { ok: false, text: data.error ?? "Couldn't get recipes, try again." });
-    } catch {
-      setResult({ ok: false, text: "No internet. Try again when you're back online." });
-    } finally {
-      setLoading(false);
-    }
+  function getRecipes() {
+    if (chosen.length === 0) return;
+    const req: CookRequest = { ids: chosen.map((i) => i.id), style };
+    window.sessionStorage.setItem(COOK_REQUEST_KEY, JSON.stringify(req));
+    router.push("/cook/recipes");
   }
 
   if (list.length === 0) {
@@ -95,16 +84,9 @@ export default function Cook() {
         Diet: {diet.length ? diet.join(", ") : "none"} · <Link href="/me" className="font-semibold underline">Change</Link>
       </p>
 
-      <button className={btnPrimary} onClick={getRecipes} disabled={chosen.length === 0 || loading}>
-        {loading ? "Thinking of a dish…" : chosen.length === 0 ? "Tick some food first" : "Get recipes"}
+      <button className={btnPrimary} onClick={getRecipes} disabled={chosen.length === 0}>
+        {chosen.length === 0 ? "Tick some food first" : "Get recipes"}
       </button>
-
-      {result && (
-        <div className={`${card} ${result.ok ? "" : "!border-red-400"}`}>
-          <div className="whitespace-pre-wrap text-sm">{result.text}</div>
-          {result.ok && <button className={`${btnSoft} mt-3`} onClick={getRecipes}>Try another idea</button>}
-        </div>
-      )}
     </main>
   );
 }

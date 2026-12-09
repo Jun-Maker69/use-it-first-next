@@ -1,5 +1,5 @@
 "use client";
-// Home: 3 savings cards, "Do I have…?" bar, and the Eat first list in 3 groups (BUILD_PLAN Phase 6).
+// Home: 3 savings cards, a search box, and the Eat first list in 3 groups (BUILD_PLAN Phase 6).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ItemRow } from "../components/ItemRow.tsx";
@@ -7,8 +7,7 @@ import { ItemSheet } from "../components/ItemSheet.tsx";
 import { SavingsCards } from "../components/SavingsCards.tsx";
 import { Sheet, btnPrimary, btnSoft, card } from "../components/Sheet.tsx";
 import { singaporeToday } from "../lib/expiry.ts";
-import { groupItems, makeLeftover, markThrown, markUsed, savingsStats, undoResolve } from "../lib/kitchen.ts";
-import { shelfLifeData } from "../lib/shelf-life.ts";
+import { groupItems, markThrown, markUsed, savingsStats, searchItems, undoResolve } from "../lib/kitchen.ts";
 import { setItems, useKitchen } from "../lib/storage.ts";
 import type { Item } from "../lib/types.ts";
 
@@ -17,19 +16,15 @@ export default function Home() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [showTotals, setShowTotals] = useState(false);
   const [undo, setUndo] = useState<{ id: string; text: string } | null>(null);
-  const [leftoverFor, setLeftoverFor] = useState<Item | null>(null);
-  const [dish, setDish] = useState("");
   const [laterOpen, setLaterOpen] = useState(false);
-  const [question, setQuestion] = useState("");
-  const [asking, setAsking] = useState(false);
-  const [answer, setAnswer] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
-  // Undo stays for 5 seconds (but not while the leftovers question is open).
+  // Undo stays for 5 seconds.
   useEffect(() => {
-    if (!undo || leftoverFor) return;
+    if (!undo) return;
     const t = setTimeout(() => setUndo(null), 5000);
     return () => clearTimeout(t);
-  }, [undo, leftoverFor]);
+  }, [undo]);
 
   if (!ready) return <div className="p-6 text-center text-sm text-zinc-500">Loading…</div>;
 
@@ -38,6 +33,8 @@ export default function Home() {
   const stats = savingsStats(items, today);
   const total = groups.today.length + groups.week.length + groups.later.length;
   const openItem = items.find((i) => i.id === openId) ?? null;
+  const searching = query.trim().length > 0;
+  const found = searching ? searchItems(items, query) : [];
 
   const replace = (next: Item) => setItems((all) => all.map((i) => (i.id === next.id ? next : i)));
   const remove = (id: string) => setItems((all) => all.filter((i) => i.id !== id));
@@ -45,28 +42,6 @@ export default function Home() {
   function finish(item: Item, kind: "used" | "thrown") {
     replace(kind === "used" ? markUsed(item, today) : markThrown(item, today));
     setUndo({ id: item.id, text: `${item.name} marked ${kind === "used" ? "used" : "thrown away"}` });
-    if (kind === "used") { setDish(""); setLeftoverFor(item); }
-  }
-
-  async function ask() {
-    const q = question.trim();
-    if (!q || asking) return;
-    setAsking(true);
-    setAnswer(null);
-    try {
-      const body = {
-        mode: "shop", question: q.slice(0, 300), diet: [],
-        items: items.filter((i) => i.status === "in_kitchen").slice(0, 200)
-          .map((i) => ({ name: i.name, storage: i.storage, expires: i.expires, status: i.status })),
-      };
-      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const data = await res.json();
-      setAnswer(res.ok ? data.answer : data.error ?? "Couldn't answer, try again.");
-    } catch {
-      setAnswer("No internet. Try again when you're back online.");
-    } finally {
-      setAsking(false);
-    }
   }
 
   const row = (item: Item) => (
@@ -80,19 +55,11 @@ export default function Home() {
       <h1 className="text-xl font-bold">Use It First</h1>
       <SavingsCards stats={stats} onOpen={() => setShowTotals(true)} />
 
-      <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex gap-2">
-        <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={300} placeholder="🔍 Do I have…?"
-          aria-label="Ask about your food"
-          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
-        <button className={`${btnSoft} !rounded-full`} disabled={asking}>{asking ? "…" : "Ask"}</button>
-      </form>
-      {answer && (
-        <div className={`${card} text-sm`}>
-          <div className="whitespace-pre-wrap">{answer}</div>
-          <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
-            <span>Only checks food you added.</span>
-            <button onClick={() => setAnswer(null)} className="font-semibold">Close</button>
-          </div>
+      {total > 0 && (
+        <div className="relative">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} maxLength={60} placeholder="🔍 Search your food"
+            aria-label="Search your food" type="search"
+            className="w-full rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
         </div>
       )}
 
@@ -106,6 +73,21 @@ export default function Home() {
           </div>
           <Link href="/me" className="text-xs text-zinc-500 underline">Or load the demo kitchen (Me tab)</Link>
         </div>
+      ) : searching ? (
+        <section className="flex flex-col gap-2">
+          {found.length > 0 ? (
+            <>
+              <h2 className="px-1 text-xs font-bold tracking-wide text-zinc-500">FOUND ({found.length})</h2>
+              {found.map(row)}
+            </>
+          ) : (
+            <div className={`${card} flex flex-col items-center gap-2 py-6 text-center`}>
+              <p className="font-semibold">Not on your list</p>
+              <p className="text-xs text-zinc-500">Only food you added shows up here.</p>
+              <Link href="/add" className={btnSoft}>✏️ Add it by name</Link>
+            </div>
+          )}
+        </section>
       ) : (
         <>
           {groups.today.length > 0 && (
@@ -131,7 +113,7 @@ export default function Home() {
         </>
       )}
 
-      {undo && !leftoverFor && (
+      {undo && (
         <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-zinc-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
           <span className="truncate">{undo.text}</span>
           <button className="font-bold underline" onClick={() => {
@@ -140,22 +122,6 @@ export default function Home() {
             setUndo(null);
           }}>Undo</button>
         </div>
-      )}
-
-      {leftoverFor && (
-        <Sheet title="Any leftovers?" onClose={() => setLeftoverFor(null)}>
-          <p className="mb-3 text-sm text-zinc-500">Did you cook a dish with {leftoverFor.name}? Add what&apos;s left so you use it in time.</p>
-          <input value={dish} onChange={(e) => setDish(e.target.value)} placeholder="Dish name, e.g. curry" maxLength={40}
-            className="mb-3 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800" />
-          <div className="flex gap-2">
-            <button className={`${btnPrimary} flex-1`} disabled={!dish.trim()} onClick={() => {
-              const l = makeLeftover(shelfLifeData, dish, today, crypto.randomUUID());
-              setItems((all) => [...all, l]);
-              setLeftoverFor(null);
-            }}>Yes, add leftovers</button>
-            <button className={`${btnSoft} flex-1`} onClick={() => setLeftoverFor(null)}>No</button>
-          </div>
-        </Sheet>
       )}
 
       {openItem && (
@@ -171,7 +137,9 @@ export default function Home() {
             <div className={card}><div className="text-2xl font-bold">{stats.allTime.used}</div><div className="text-xs text-zinc-500">used up</div></div>
             <div className={card}><div className="text-2xl font-bold">{stats.allTime.thrown}</div><div className="text-xs text-zinc-500">thrown away</div></div>
           </div>
-          <p className="mt-3 text-center text-xs text-zinc-500">Estimated, from food you added.</p>
+          <p className="mt-3 text-center text-xs text-zinc-500">
+            This week: {stats.week.used} used, {stats.week.thrown} thrown away. Estimated, from food you added.
+          </p>
         </Sheet>
       )}
     </main>

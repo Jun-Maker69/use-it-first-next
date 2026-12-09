@@ -30,6 +30,17 @@ export function groupItems(items: Item[], today: string): Record<Group, Item[]> 
   return out;
 }
 
+// ---------- Search (Home search box) ----------
+
+/** Live search: food still in the kitchen whose name matches what was typed ("egg" finds "eggs"). */
+export function searchItems(items: Item[], query: string): Item[] {
+  const q = normalizeName(query);
+  if (!q) return [];
+  return items
+    .filter((i) => i.status === "in_kitchen" && (normalizeName(i.name).includes(q) || i.name.toLowerCase().includes(query.trim().toLowerCase())))
+    .sort(byDate);
+}
+
 // ---------- Colours and tags (6.3) ----------
 
 export interface Tag {

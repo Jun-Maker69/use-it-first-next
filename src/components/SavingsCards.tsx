@@ -14,15 +14,14 @@ function Bars({ values, color }: { values: number[]; color: string }) {
 }
 
 function Ring({ percent }: { percent: number | null }) {
-  const circ = 2 * Math.PI * 22;
+  const circ = 2 * Math.PI * 25;
   return (
-    <svg viewBox="0 0 60 60" width="100%" height="46" aria-hidden>
-      <circle cx="30" cy="30" r="22" fill="none" strokeWidth="7" className="stroke-zinc-200 dark:stroke-zinc-700" />
+    <svg viewBox="0 0 60 60" width="100%" height="56" aria-hidden>
+      <circle cx="30" cy="30" r="25" fill="none" strokeWidth="8" className="stroke-zinc-200 dark:stroke-zinc-700" />
       {percent != null && (
-        <circle cx="30" cy="30" r="22" fill="none" strokeWidth="7" strokeLinecap="round" className="stroke-emerald-500"
+        <circle cx="30" cy="30" r="25" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-emerald-500"
           strokeDasharray={`${(percent / 100) * circ} ${circ}`} transform="rotate(-90 30 30)" />
       )}
-      <text x="30" y="34" textAnchor="middle" fontSize="13" fontWeight="700" className="fill-current">{percent == null ? "–" : `${percent}%`}</text>
     </svg>
   );
 }
@@ -48,8 +47,9 @@ export function SavingsCards({ stats, onOpen }: { stats: SavingsStats; onOpen: (
         </div>
         <div className={cardCls}>
           ♻️ Used up
+          <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{stats.rescueRate == null ? "–" : `${stats.rescueRate}%`}</div>
           <Ring percent={stats.rescueRate} />
-          <div>{stats.week.used} used · {stats.week.thrown} thrown</div>
+          <div>not thrown away</div>
         </div>
       </button>
       <p className="mt-1 text-center text-[11px] text-zinc-500">
