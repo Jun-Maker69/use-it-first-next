@@ -368,6 +368,7 @@ use-it-first-next/
 │   ├── app/
 │   │   ├── page.tsx              ← Home: 3 savings cards, "Do I have…?" bar, Eat first list
 │   │   ├── snap/page.tsx         ← Snap + review items (opened by the + button)
+│   │   ├── add/page.tsx          ← Add by name (opened by the + button)
 │   │   ├── cook/page.tsx         ← Cook: tick food, pick style, recipes
 │   │   ├── me/page.tsx           ← Me: diet chips, demo kitchen, about
 │   │   └── api/
@@ -437,6 +438,7 @@ export interface Item {
   altDate?: string | null;        // second reading when day/month is unclear (US order)
 
   opened?: string | null;    // date the pack was opened (dairy, sauce, drink), see 4.4
+  resolvedOn?: string | null; // date it was marked "used" or "thrown" (for the savings cards)
 
   needsCheck?: NeedsCheck;   // shown as a card on Review
   // Picture = emoji by category (see Phase 6), no photo stored
@@ -645,7 +647,11 @@ Two modes:
 
 ---
 
-## Phase 6 – Screens (🤖 3–4 hr)
+## Phase 6 – Screens (🤖 3–4 hr) 🟡 Built 9 Dec, waiting for your phone check
+
+**Built:** Home (3 savings cards, "Do I have…?" bar, 3 groups with ✓ Used / 🗑, Undo, "Any leftovers?", item sheet, "Still have this?"), Snap + Review (tips, "Bought" choice, check cards, 📷 Scan date, Confirm all), Add by name, Cook (tick food, style, diet, Get recipes), Me (Diet chips, demo kitchen, clear all) and the bottom bar with the **+** button. Food is saved in the browser (`src/lib/storage.ts`). The logic is in `src/lib/kitchen.ts` (12 tests). Checked on 9 Dec with a scripted phone-size browser: empty Home, demo kitchen, Used → leftovers → Undo, item sheet, Cook with a real recipe call, Add by name, "Do I have…?" with a real answer, and a real photo scan → Review → Confirm → Home. No browser errors.
+
+**Not as drawn yet:** Cook shows the AI's answer in one text card, not separate recipe cards. Recipes with a left-out list are plain text.
 
 Build first with **browser storage** (no database yet) so the full flow works fast. Swap to Supabase in Phase 7.
 
@@ -812,6 +818,7 @@ create table items (
   expiry_source text not null check (expiry_source in ('label','estimated','user')),
   status        text not null default 'in_kitchen' check (status in ('in_kitchen','used','thrown')),
   opened        date,
+  resolved_on   date,
   condition       text check (condition in ('fresh','ripe','overripe','wilting','spoiled','unknown')),
   condition_signs text check (char_length(condition_signs) <= 100),
   printed_text    text check (char_length(printed_text) <= 40),

@@ -31,6 +31,7 @@ export interface Item {
   altDate?: string | null;        // second reading when day/month is unclear (US order)
 
   opened?: string | null;         // date the pack was opened (dairy, sauce, drink)
+  resolvedOn?: string | null;     // date it was marked "used" or "thrown" (for the savings cards)
 
   needsCheck?: NeedsCheck;        // shown as a card on Review
   // Picture = emoji by category (see Phase 6), no photo stored

@@ -3,9 +3,8 @@ import { estimateExpiry, priceAndWeight, addDays } from "./expiry.ts";
 import { isRealDate, type AiScanItem } from "./schemas.ts";
 import type { Item, NeedsCheck, ShelfLifeData } from "./types.ts";
 
-/** The "Bought" choice on the Review screen. "2–3 days ago" counts as 3 (a shorter, safer date). */
-export const BOUGHT_CHOICES = { today: 0, days: 3, week: 7 } as const;
-export type BoughtChoice = keyof typeof BOUGHT_CHOICES;
+import { BOUGHT_CHOICES, type BoughtChoice } from "./bought.ts";
+export { BOUGHT_CHOICES, type BoughtChoice };
 
 const whole = (n: number | null): number | null => (n == null || !Number.isFinite(n) ? null : Math.max(0, Math.round(n)));
 
